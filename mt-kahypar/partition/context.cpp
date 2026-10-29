@@ -358,7 +358,15 @@ namespace mt_kahypar {
       refinement.refine_until_no_improvement;
   }
 
-  void Context::setupPartWeights(const HypernodeWeight total_hypergraph_weight) {
+  void Context::setupPartWeights(const HypernodeWeight total_hypergraph_weight, double relaxation, const std::span<const HypernodeWeight>* part_weights) {
+    ASSERT(partition.k > 1);
+    HypernodeWeight relaxation_limit = 0;
+    if (relaxation > 0 && part_weights != nullptr) {
+      for (PartitionID part = 0; part < partition.k; ++part) {
+        relaxation_limit = std::max(relaxation_limit, (*part_weights)[part]);
+      }
+    }
+
     if (partition.use_individual_part_weights) {
       ASSERT(static_cast<size_t>(partition.k) == partition.max_part_weights.size());
       const HypernodeWeight max_part_weights_sum = std::accumulate(partition.max_part_weights.cbegin(),
@@ -366,10 +374,20 @@ namespace mt_kahypar {
       double weight_fraction = total_hypergraph_weight / static_cast<double>(max_part_weights_sum);
       HypernodeWeight perfect_part_weights_sum = 0;
       partition.perfect_balance_part_weights.clear();
-      for (const HyperedgeWeight& part_weight : partition.max_part_weights) {
-        const HypernodeWeight perfect_weight = ceil(weight_fraction * part_weight);
+      for (PartitionID part = 0; part < partition.k; ++part) {
+        HypernodeWeight& max_weight = partition.max_part_weights[part];
+        const HypernodeWeight perfect_weight = ceil(weight_fraction * max_weight);
         partition.perfect_balance_part_weights.push_back(perfect_weight);
         perfect_part_weights_sum += perfect_weight;
+
+        if (relaxation > 0) {
+          if (refinement.relax_only_by_imbalance && part_weights != nullptr) {
+            const HypernodeWeight limit = refinement.relax_blockwise ? (*part_weights)[part] : relaxation_limit;
+            max_weight = std::max(max_weight, std::min<HypernodeWeight>((1 + relaxation) * max_weight, limit));
+          } else {
+            max_weight = (1 + relaxation) * max_weight;
+          }
+        }
       }
 
       if (max_part_weights_sum < total_hypergraph_weight) {
@@ -397,6 +415,17 @@ namespace mt_kahypar {
                                           * partition.perfect_balance_part_weights[0]);
       for (PartitionID part = 1; part != partition.k; ++part) {
         partition.max_part_weights.push_back(partition.max_part_weights[0]);
+      }
+
+      // create copy to not overwrite itself
+      const HypernodeWeight max_weight = partition.max_part_weights[0];
+      for (PartitionID part = 0; part < partition.k; ++part) {
+        if (relaxation > 0 && refinement.relax_only_by_imbalance && part_weights != nullptr) {
+          const HypernodeWeight limit = refinement.relax_blockwise ? (*part_weights)[part] : relaxation_limit;
+          partition.max_part_weights[part] = std::max(max_weight, std::min<HypernodeWeight>((1 + relaxation) * max_weight, limit));
+        } else {
+          partition.max_part_weights[part] = (1 + relaxation) * max_weight;
+        }
       }
     }
   }

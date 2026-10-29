@@ -31,6 +31,7 @@
 #include <atomic>
 #include <type_traits>
 #include <mutex>
+#include <span>
 
 #include <tbb/parallel_invoke.h>
 
@@ -656,6 +657,12 @@ private:
   HypernodeWeight partWeight(const PartitionID p) const {
     ASSERT(p != kInvalidPartition && p < _k);
     return _part_weights[p].load(std::memory_order_relaxed);
+  }
+
+  // ! Block weights
+  std::span<const HypernodeWeight> partWeights() const {
+    const vec<HypernodeWeight>& casted = reinterpret_cast<const vec<HypernodeWeight>&>(_part_weights);
+    return {casted.cbegin(), casted.cend()};
   }
 
   // ! Returns whether hypernode u is adjacent to a least one cut hyperedge.
