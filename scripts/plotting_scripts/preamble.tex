@@ -1,0 +1,62 @@
+%% The following content must be adapted for the final version
+% paper-specific
+\newcommand\vldbdoi{XX.XX/XXX.XX}
+\newcommand\vldbpages{XXX-XXX}
+% issue-specific
+\newcommand\vldbvolume{14}
+\newcommand\vldbissue{1}
+\newcommand\vldbyear{2020}
+% should be fine as it is
+\newcommand\vldbauthors{\authors}
+\newcommand\vldbtitle{\shorttitle} 
+% leave empty if no availability url should be set
+\newcommand\vldbavailabilityurl{URL_TO_YOUR_ARTIFACTS}
+% whether page numbers should be shown or not, use 'plain' for review versions, 'empty' for camera ready
+\newcommand\vldbpagestyle{plain} 
+
+
+%%%%% our own imports %%%%%
+% TODO: is anything in here forbidden?
+\usepackage{latexsym,amsmath,textcomp,pifont,marvosym,wasysym}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{bbold}
+\usepackage{cleveref}
+
+\usepackage{placeins}
+
+%TODO Tobias: I copied this from the other project. Do we handle numbers differently here?
+\usepackage{siunitx}
+
+
+\usepackage{numprint}
+\usepackage{hyperref}
+
+%%%%% tikz plots %%%%%
+\usepackage{tikz}
+\usetikzlibrary{calc}
+
+\usepackage{pgfplots}
+\usepgfplotslibrary{external}
+% \tikzexternalize
+% \tikzsetexternalprefix{plots/}
+
+\newif\ifpdfplots
+% \pdfplotstrue
+%%%%%%%%%%%%%%%%%%%%%
+
+\usepackage{algorithmic}
+\usepackage[algo2e, ruled, vlined, linesnumbered]{algorithm2e}
+\DontPrintSemicolon
+\SetKwProg{Fn}{Function}{}{end}
+\SetKwFor{ParallelWhile}{while}{do in parallel}{}
+\SetKwFor{ParallelDo}{parallel do}{}{}
+\SetKwFor{ParallelFor}{for}{do parallel}{}
+\SetKwInput{KwInput}{Input}
+\SetKwInput{KwOutput}{Output}
+
+
+\input{macros}
+

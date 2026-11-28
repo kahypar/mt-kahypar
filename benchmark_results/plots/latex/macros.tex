@@ -1,0 +1,107 @@
+\newcommand{\Oh}[1]{\ensuremath{\mathcal{O}(#1)}}
+\newcommand{\Th}[1]{\ensuremath{\Theta(#1)}}
+
+\newcommand{\Partition}{\ensuremath{\mathrm{\Pi}}}%
+\newcommand{\neighbors}{\ensuremath{\mathrm{\Gamma}}}%
+\newcommand{\incnets}{\ensuremath{\mathrm{I}}}%
+\newcommand{\pinsinpart}{\ensuremath{\mathrm{\Phi}}}
+
+\newcommand{\netweight}{\ensuremath{\mathrm{\omega}}}
+\newcommand{\vertexweight}{\ensuremath{\mathrm{c}}}
+
+\newcommand{\con}{\ensuremath{\lambda}}
+\newcommand{\conset}{\ensuremath{\Lambda}}
+\newcommand{\frompart}{\ensuremath{V_{\text{\upshape from}}}}
+\newcommand{\topart}{\ensuremath{V_{\text{\upshape to}}}}
+\newcommand{\frompq}{\ensuremath{P_{\text{\upshape from}}}}
+\newcommand{\topq}{\ensuremath{P_{\text{\upshape to}}}}
+\newcommand{\fromgain}{\ensuremath{g_{\text{\upshape from}}}}
+\newcommand{\togain}{\ensuremath{g_{\text{\upshape to}}}}
+
+\newcommand{\pluseq}{\mathrel{+}=}
+\newcommand{\minuseq}{\mathrel{-}=}
+\newcommand{\argmax}{\operatorname{arg \, max}}
+\newcommand{\gain}{\operatorname{gain}}
+\newcommand{\gainfn}[1]{\ensuremath{\Delta #1}}
+
+\newcommand{\prediction}{p_{\mathcal{M}}}
+
+\newcommand{\norm}[1]{\ensuremath{\|#1\|}}
+
+\newcommand{\dimindex}{\ensuremath{j}}
+
+\newcommand{\rhoimbalance}{\ensuremath{\rho_\ell^{u}}}
+\newcommand{\removaldelta}[2]{\ensuremath{\Delta_{#1}^-(#2)}}
+\newcommand{\additiondelta}[2]{\ensuremath{\Delta_{#1}^+(#2)}}
+\newcommand{\removaldeltadim}[3]{\ensuremath{\Delta_{#1, #2}^-(#3)}}
+\newcommand{\additiondeltadim}[3]{\ensuremath{\Delta_{#1, #2}^+(#3)}}
+
+
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\cov}{\operatorname{cov}}
+
+
+\newcommand{\no}{$\Circle$}%
+\newcommand{\yes}{$\CIRCLE$}%
+\newcommand{\yesno}{$\LEFTcircle$}
+\newcommand{\ymark}{\ding{51}}%
+
+\definecolor{darkgreen}{rgb}{0.0, 0.6, 0.0}
+
+
+\newcommand{\algoname}{DynPart}  % DynHyPar?
+
+\newcommand{\kommentar}[1]{{#1}}
+%\newcommand{\kommentar}[1]{}
+\newcommand{\nikolai}[1]{\kommentar{\color{darkgreen}[NM: #1]}}
+\newcommand{\lars}[1]{\kommentar{\color{brown}[LG: #1]}}
+\newcommand{\daniel}[1]{\kommentar{\color{orange}[DS: #1]}}
+\newcommand{\tobias}[1]{\kommentar{\color{blue}[TK: #1]}}
+
+\newcommand{\splitatcommas}[1]{%
+  \begingroup
+  \begingroup\lccode`~=`, \lowercase{\endgroup
+    \edef~{\mathchar\the\mathcode`, \penalty0 \noexpand\hspace{0pt plus 1em}}%
+  }\mathcode`,="8000 #1%
+  \endgroup
+}
+
+\newcommand{\includeplot}[1]{%
+    \ifpdfplots
+    \includegraphics{plots/#1.pdf}
+    \else
+    \tikzsetnextfilename{#1}%
+    \input{figures/#1}%
+    \fi
+}
+
+\newcommand{\Partitioner}[1]{#1}
+\newcommand{\Instance}[1]{\textsf{#1}}
+
+\newcommand{\etal}{et~al.}
+
+\newcommand{\symbTimeout}{\clock}
+\newcommand{\symbInfeasible}{\ensuremath{\times}}
+\newcommand{\symbFailed}{\ensuremath{\times}}
+
+
+%Commands define the final set names later
+\newcommand{\all}{Set~A}
+\newcommand{\initialset}{Set~B}
+
+\newcommand{\mss}[1]{%
+  \ifcase#1\relax
+    \or Set~B$_{1\textnormal{-}20}$%  Case 1
+    \or Set~B$_{21\textnormal{-}45}$% Case 2
+    \or Set~B$_{46\textnormal{-}69}$% Case 3
+    \else [Invalid Input]% 
+  \fi
+}
+\newcommand{\ufmirregular}{Set~I}
+\newcommand{\ufmregular}{Set~R}
+
+\newcommand{\featSmall}{Feature Sets~A and~C}
+\newcommand{\featCheap}{Feature Sets~A and~B}
+\newcommand{\featCheapSmall}{Feature Set~A}
+\newcommand{\featCheapBig}{Feature Set~B}
+\newcommand{\featExpSmall}{Feature Set~C}
