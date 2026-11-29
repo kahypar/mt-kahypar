@@ -139,7 +139,7 @@ void check_hyperedge_is_valid(const HypergraphT& hg, HyperedgeID he) {
 
 template<typename PartitionedHypergraphT>
 void check_block_is_valid(const PartitionedHypergraphT& phg, PartitionID block) {
-  if (block >= phg.k()) {
+  if (block < 0 || block >= phg.k()) {
     std::stringstream ss;
     ss << "Invalid block: ID is \"" << block << "\", but the partition has only "
        << phg.k() << " blocks";

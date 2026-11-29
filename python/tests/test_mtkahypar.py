@@ -48,6 +48,15 @@ def _make_mapped_hg(context, target_graph):
 
 class MainTest(unittest.TestCase):
 
+  def test_add_fixed_vertices_rejects_arrays_of_wrong_size(self):
+    context = mtk.context_from_preset(mtkahypar.PresetType.DEFAULT)
+    hypergraph = mtk.create_hypergraph(context, 7, 4, [[0,2],[0,1,3,4],[3,4,6],[2,5,6]])
+    for fixed_vertices in [[], [0, 1], [-1] * 6, [-1] * 8]:
+      with self.assertRaises(mtkahypar.InvalidInputError):
+        hypergraph.add_fixed_vertices(fixed_vertices, 2)
+    hypergraph.add_fixed_vertices([0, 1, -1, -1, -1, -1, -1], 2)
+    self.assertEqual(hypergraph.fixed_vertex_block(1), 1)
+
   def test_set_partitioning_parameters_in_context(self):
     context = mtk.context_from_preset(mtkahypar.PresetType.DEFAULT)
     context.set_partitioning_parameters(2, 0.03, mtkahypar.Objective.KM1)
