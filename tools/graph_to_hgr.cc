@@ -84,7 +84,7 @@ int main(int argc, char* argv[]) {
     HypernodeID u = pins[0] + 1;
     HypernodeID v = pins[1] + 1;
     if (hyperedges_weight.size() > 0) {
-      out_stream << " " << hyperedges_weight[i];
+      out_stream << hyperedges_weight[i] << " ";
     }
     out_stream << u << " " << v;
     out_stream << std::endl;

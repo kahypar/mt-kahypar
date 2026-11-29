@@ -73,7 +73,12 @@ int main(int argc, char* argv[]) {
 
   int threshold = percentage * 1000;
   std::string fixed_vertex_file = partition_file;
-  fixed_vertex_file.erase(fixed_vertex_file.find_first_of("."), std::string::npos);
+  // remove all extensions of the file name, but keep the directories (which can also contain dots)
+  const size_t name_start = fixed_vertex_file.find_last_of("/\\") + 1;
+  const size_t extension_start = fixed_vertex_file.find('.', name_start + 1);
+  if ( extension_start != std::string::npos ) {
+    fixed_vertex_file.erase(extension_start);
+  }
   fixed_vertex_file = fixed_vertex_file + ".k" + std::to_string(k) + + ".p" + std::to_string(threshold / 10) + ".fix";
   std::ofstream out_stream(fixed_vertex_file.c_str());
   utils::Randomize rand = utils::Randomize::instance();

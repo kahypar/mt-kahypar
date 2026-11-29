@@ -24,9 +24,11 @@
  * SOFTWARE.
  ******************************************************************************/
 
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <functional>
+#include <map>
 
 #include <CLI/CLI.hpp>
 
@@ -98,12 +100,18 @@ int main(int argc, char* argv[]) {
 
   utils::Randomize& rand = utils::Randomize::instance();
   rand.setSeed(std::hash<std::string>{}(out_filename));
+  // both directions of an edge must have the same weight
+  std::map<std::pair<PartitionID, PartitionID>, int> edge_weights;
   for ( PartitionID u = 0; u < k; ++u ) {
     std::vector<PartitionID> neighbors = { up(u), right(u), down(u), left(u) };
     std::sort(neighbors.begin(), neighbors.end());
     for ( const PartitionID v : neighbors ) {
       if ( v != kInvalidPartition ) {
-        out << (v + 1) << " " << rand.getRandomInt(1, MAX_WEIGHT, 0) << " ";
+        const auto edge = std::make_pair(std::min(u, v), std::max(u, v));
+        if ( u < v ) {
+          edge_weights[edge] = rand.getRandomInt(1, MAX_WEIGHT, 0);
+        }
+        out << (v + 1) << " " << edge_weights.at(edge) << " ";
       }
     }
     out << std::endl;

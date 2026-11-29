@@ -122,7 +122,7 @@ int main(int argc, char* argv[]) {
 
   // Read Hypergraph
   Hypergraph hg = io::readInputFile<Hypergraph>(
-    context.partition.graph_filename, FileFormat::hMetis, true, true, true);
+    context.partition.graph_filename, context.partition.file_format, true, true, true);
   context.setupPartWeights(hg.totalWeight());
 
   // Read Partition
