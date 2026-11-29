@@ -249,6 +249,7 @@ namespace mt_kahypar::io {
                           const bool print_warnings) {
     ASSERT(!filename.empty(), "No filename for hypergraph file specified");
     FileHandle handle = mmap_file(filename);
+    const ScopedFileUnmapper unmapper(handle);
     size_t pos = 0;
     size_t current_line = 1;
 
@@ -281,8 +282,6 @@ namespace mt_kahypar::io {
     if (pos != handle.length) {
       parsing_exception(current_line, "unexpected content; hypergraph data is already complete");
     }
-
-    munmap_file(handle);
   }
 
   void readMetisHeader(char* mapped_file,
@@ -428,6 +427,7 @@ namespace mt_kahypar::io {
                      vec<HypernodeWeight>& vertices_weight) {
     ASSERT(!filename.empty(), "No filename for metis file specified");
     FileHandle handle = mmap_file(filename);
+    const ScopedFileUnmapper unmapper(handle);
     size_t pos = 0;
     size_t current_line = 1;
 
@@ -449,8 +449,6 @@ namespace mt_kahypar::io {
     if (pos != handle.length) {
       parsing_exception(current_line, "unexpected content; graph data is already complete");
     }
-
-    munmap_file(handle);
   }
 
   template<typename InitFunc>
