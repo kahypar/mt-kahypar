@@ -514,6 +514,11 @@ If indiviual target weights are set, these are used for the calculation instead.
                                    const vec<PartitionID>& fixed_vertices,
                                    const PartitionID num_blocks) {
         ensure_initialized();
+        const HypernodeID num_nodes = lib::num_nodes<true>(hypergraph);
+        if ( fixed_vertices.size() != num_nodes ) {
+          throw InvalidInputException("The fixed vertex array must contain exactly one entry per node, but it has "
+            + std::to_string(fixed_vertices.size()) + " entries for " + std::to_string(num_nodes) + " nodes");
+        }
         io::addFixedVertices(hypergraph, fixed_vertices.data(), num_blocks);
       }, R"pbdoc(
 Adds the fixed vertices specified in the array to the (hyper)graph. The array must contain
