@@ -48,7 +48,8 @@ static void writeScotchGraphFile(const Graph& graph,
                                  const std::string& hgr_filename) {
   std::ofstream out(hgr_filename.c_str());
   out << "0" << std::endl;
-  out << graph.initialNumNodes() << " " << ( 2 * graph.initialNumEdges() ) << std::endl;
+  // note: the number of edges of the static graph already counts both directions of each edge
+  out << graph.initialNumNodes() << " " << graph.initialNumEdges() << std::endl;
   out << "0 000" << std::endl; // we only support conversion of unweighted instances here
 
   for ( const HypernodeID& u : graph.nodes() ) {
