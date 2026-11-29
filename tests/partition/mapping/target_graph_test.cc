@@ -290,4 +290,15 @@ TEST_F(ATargetGraph, InsertsIntoCacheConcurrentlyForNonPrecomputedSets) {
 }
 
 
+TEST(ATargetGraphWithTwoBlocks, CanPrecomputeDistancesForLargerConnectivitySets) {
+  const HyperedgeWeight edge_weight[] = { 7 };
+  TargetGraph target_graph(ds::StaticGraphFactory::construct(2, 1, { { 0, 1 } }, edge_weight));
+  target_graph.precomputeDistances(4);
+
+  ds::Bitset bitset(2);
+  bitset.set(0);
+  bitset.set(1);
+  ASSERT_EQ(7, target_graph.distance(bitset));
+}
+
 }  // namespace mt_kahypar

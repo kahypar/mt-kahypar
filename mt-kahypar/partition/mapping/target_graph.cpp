@@ -26,6 +26,7 @@
 
 #include "mt-kahypar/partition/mapping/target_graph.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -42,16 +43,17 @@ void TargetGraph::precomputeDistances(const size_t max_connectivity) {
     throw InvalidInputException("Target graph must be connected, but it is not.");
   }
 
-  const size_t num_entries = std::pow(_k, max_connectivity);
+  const size_t max_set_size = std::max(std::min(max_connectivity, static_cast<size_t>(_k)), UL(2));
+  const size_t num_entries = std::pow(_k, max_set_size);
   if ( num_entries > MEMORY_LIMIT ) {
     throw SystemException(
       "Too much memory requested for precomputing steiner trees "
       "of connectivity sets in the target graph.");
   }
   _distances.assign(num_entries, kInvalidDistance);
-  SteinerTree::compute(_graph, max_connectivity, _distances);
+  SteinerTree::compute(_graph, max_set_size, _distances);
 
-  _max_precomputed_connectitivty = max_connectivity;
+  _max_precomputed_connectitivty = max_set_size;
   _is_initialized = true;
 }
 
