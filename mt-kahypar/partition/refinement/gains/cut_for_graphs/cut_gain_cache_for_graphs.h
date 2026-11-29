@@ -93,8 +93,8 @@ class GraphCutGainCache {
 
   void reset(HypernodeID num_nodes, PartitionID k, bool run_parallel = true) {
     if ( _is_initialized ) {
-      ASSERT(num_nodes * k <= _gain_cache.size());
-      _gain_cache.assign(num_nodes * k, CAtomic<HyperedgeWeight>(0), run_parallel);
+      ASSERT(num_nodes * size_t(k) <= _gain_cache.size());
+      _gain_cache.assign(num_nodes * size_t(k), CAtomic<HyperedgeWeight>(0), run_parallel);
     }
     _is_initialized = false;
   }
