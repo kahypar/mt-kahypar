@@ -321,10 +321,10 @@ class GraphSteinerTreeGainCache {
       _k = k;
       tbb::parallel_invoke([&] {
         _gain_cache.resize(
-          "Refinement", "gain_cache", num_nodes * _k, true);
+          "Refinement", "gain_cache", num_nodes * size_t(_k), true);
       }, [&] {
         _num_incident_edges_of_block.resize(
-          "Refinement", "num_incident_edges_of_block", num_nodes * _k, true);
+          "Refinement", "num_incident_edges_of_block", num_nodes * size_t(_k), true);
       }, [&] {
         _adjacent_blocks = ds::ConnectivitySets(num_nodes, k, true);
       }, [&] {
