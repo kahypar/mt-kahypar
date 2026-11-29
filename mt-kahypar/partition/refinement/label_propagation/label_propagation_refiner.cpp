@@ -85,6 +85,8 @@ namespace mt_kahypar {
             // worsens the solution quality we revert the move.
             ASSERT(hypergraph.partID(hn) == to);
             changeNodePart<unconstrained>(hypergraph, hn, to, from, objective_delta);
+            // a reverted node only needs to be marked so that its invalid gain cache terms are recomputed
+            is_moved = GainCache::invalidates_entries && _gain_cache.isInitialized();
           }
         }
       }
@@ -170,8 +172,11 @@ namespace mt_kahypar {
     bool should_update_gain_cache = GainCache::invalidates_entries && _gain_cache.isInitialized();
     if ( should_update_gain_cache ) {
       forEachMovedNode([&](size_t j) {
-        _gain_cache.recomputeInvalidTerms(hypergraph, _active_nodes[j]);
-        if (!unconstrained_lp) { _active_node_was_moved[j] = uint8_t(false); }
+        const HypernodeID hn = _active_nodes[j];
+        _gain_cache.recomputeInvalidTerms(hypergraph, hn);
+        if (!unconstrained_lp || hypergraph.partID(hn) == _old_part[hn]) {
+          _active_node_was_moved[j] = uint8_t(false);
+        }
       });
     }
 
