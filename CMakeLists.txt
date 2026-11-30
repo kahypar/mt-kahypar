@@ -51,7 +51,9 @@ target_compile_features(MtKaHyPar-BuildFlags INTERFACE cxx_std_20)
 
 # meta targets for includes and source files
 add_mtkahypar_library(MtKaHyPar-Include INTERFACE)
-target_include_directories(MtKaHyPar-Include INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(MtKaHyPar-Include INTERFACE
+                           ${CMAKE_CURRENT_BINARY_DIR}/generated  # must come first
+                           ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_mtkahypar_library(MtKaHyPar-Sources INTERFACE)
 
@@ -89,6 +91,7 @@ option(KAHYPAR_PYTHON "Include the Python interface in the build." OFF)
 option(KAHYPAR_ENABLE_TESTING "Enables tests, which requires dowloading googletest." OFF)
 option(KAHYPAR_STATIC_LINK_DEPENDENCIES "In static build, also link dependencies (other than TBB) statically." OFF)
 option(KAHYPAR_STATIC_LINK_TBB "In static build, also link TBB statically. Note that this is not officially supported!" OFF)
+option(KAHYPAR_HIDE_STATIC_SYMBOLS "In static build with static TBB, provide a library that includes TBB and only exports the C interface." OFF)
 option(KAHYPAR_INSTALL_CLI "Provide a target to install an executable binary `mtkahypar`." OFF)
 option(KAHYPAR_BUILD_DEBIAN_PACKAGE "Provide a target to build a debian package." OFF)
 option(KAHYPAR_SETUP_RUST "Generate the Cargo.toml for the Rust bindings and provide a target `rust-bindgen` to update them." OFF)
@@ -592,6 +595,10 @@ add_subdirectory(mt-kahypar)
 
 # export target for C interface
 add_mtkahypar_library(MtKaHyPar::mtkahypar ALIAS mtkahypar)
+
+if(KAHYPAR_HIDE_STATIC_SYMBOLS)
+  include(HideStaticSymbols)
+endif()
 
 
 #################################################################
