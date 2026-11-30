@@ -318,13 +318,18 @@ template <class K, class D, bool m, K dd>
 typename simple_slot<K, D, m, dd>::slot_type
 simple_slot<K, D, m, dd>::atomic_slot_type::load() const
 {
-    // Roman used: _mm_loadu_ps Think about using
-    // _mm_load_ps because the memory should be aligned
-
-    // as128i() = (int128_t) _mm_loadu_ps((float *) &e);
-    auto temp = std::bit_cast<int128_t>(
-        _mm_loadu_si128(reinterpret_cast<const __m128i*>(&_raw_data)));
-    return slot_type(temp);
+    // This must be a single (aligned) 16 byte access, but the compiler is
+    // allowed to split or repeat a plain load, resulting in torn reads.
+#if defined(_MSC_VER) && !defined(__clang__)
+    // __m128i is a union on MSVC, thus it can't be copied from volatile memory
+    const __m128i value =
+        _mm_load_si128(reinterpret_cast<const __m128i*>(&_raw_data));
+    std::atomic_signal_fence(std::memory_order_seq_cst);
+#else
+    const __m128i value =
+        *reinterpret_cast<const volatile __m128i*>(&_raw_data);
+#endif
+    return slot_type(std::bit_cast<int128_t>(value));
 }
 
 template <class K, class D, bool m, K dd>

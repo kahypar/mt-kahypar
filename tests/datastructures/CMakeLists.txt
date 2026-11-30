@@ -35,3 +35,7 @@ if ( KAHYPAR_ENABLE_HIGHEST_QUALITY_FEATURES )
       nlevel_smoke_test.cc)
   endif()
 endif()
+
+if ( KAHYPAR_USE_GROWT )
+  target_sources(mtkahypar_tests PRIVATE growt_slot_test.cc)
+endif()
