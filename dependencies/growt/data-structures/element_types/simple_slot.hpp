@@ -339,8 +339,22 @@ template <class K, class D, bool m, K dd>
 bool simple_slot<K, D, m, dd>::atomic_slot_type::cas(
     slot_type& expected, slot_type goal, [[maybe_unused]] bool release)
 {
+#ifdef __GCC_HAVE_SYNC_COMPARE_AND_SWAP_16
+    // Note: we use __sync instead of __atomic on purpose. Both __atomic and
+    // std::atomic_ref are a call to libatomic on GCC (even with -mcx16), while
+    // __sync is inlined to cmpxchg16b. The full barrier is no extra cost on x86.
+    __extension__ using cas_type __attribute__((may_alias)) = __int128;
+    const auto old_value = std::bit_cast<__int128_t>(expected);
+    const auto current   = static_cast<__int128_t>(__sync_val_compare_and_swap(
+        reinterpret_cast<cas_type*>(&_raw_data), old_value,
+        std::bit_cast<__int128_t>(goal)));
+    if (current == old_value) return true;
+    expected = std::bit_cast<slot_type>(current);
+    return false;
+#else
     return std::atomic_ref<int128_t>(_raw_data).compare_exchange_strong(
         reinterpret_cast<int128_t &>(expected), goal);
+#endif
     // return __atomic_compare_exchange_16(
     //     &_raw_data,
     //     reinterpret_cast<int128_t*>(expected),
