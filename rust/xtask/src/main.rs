@@ -48,7 +48,8 @@ fn generate() -> Result<String> {
         .use_core()
         // the assertions are specific to the target
         .layout_tests(false)
-        .rust_target(bindgen::RustTarget::stable(77, 0).map_err(|_| "invalid rust target")?)
+        .rust_target(bindgen::RustTarget::stable(85, 0).map_err(|_| "invalid rust target")?)
+        .rust_edition(bindgen::RustEdition::Edition2024)
         .disable_header_comment()
         .raw_line("// Generated from include/mtkahypar.h via `cargo xtask bindgen`, do not edit.")
         .generate()?;

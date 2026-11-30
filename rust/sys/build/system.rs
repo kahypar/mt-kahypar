@@ -4,7 +4,7 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::{env_var, Result};
+use crate::{Result, env_var};
 
 type Version = (u64, u64, u64);
 

@@ -1,5 +1,8 @@
 //! Port of `lib/examples/partition_c_example.c`, using generated graphs.
 
+// the helper functions consist almost exclusively of FFI calls
+#![allow(unsafe_op_in_unsafe_fn)]
+
 use std::ffi::{CStr, CString};
 use std::ptr;
 
