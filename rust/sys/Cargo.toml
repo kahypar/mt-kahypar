@@ -1,0 +1,28 @@
+[package]
+name = "mtkahypar-sys"
+description = "Raw FFI bindings to Mt-KaHyPar (Multi-Threaded Karlsruhe Hypergraph Partitioning)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["hypergraph", "graph", "partitioning", "ffi"]
+categories = ["external-ffi-bindings", "algorithms", "science"]
+links = "mtkahypar"
+build = "build/main.rs"
+
+[features]
+default = ["prebuilt"]
+# If multiple modes are enabled, the precedence is system > source > prebuilt.
+# The MTKAHYPAR_SYS_MODE environment variable overrides the features.
+
+# link a prebuilt static library (not implemented yet)
+prebuilt = []
+# build Mt-KaHyPar from source (not implemented yet)
+source = []
+# dynamically link an installed version of Mt-KaHyPar
+system = ["dep:pkg-config"]
+
+[build-dependencies]
+pkg-config = { version = "0.3", optional = true }
