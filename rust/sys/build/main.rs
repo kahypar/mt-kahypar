@@ -1,3 +1,4 @@
+mod source;
 mod system;
 
 use std::env;
@@ -52,16 +53,20 @@ fn run() -> Result<()> {
         return Ok(());
     }
 
-    match Mode::select()? {
+    let mode = Mode::select()?;
+    if mode != Mode::Source {
+        source::reject_env_vars(mode)?;
+    }
+    match mode {
         Mode::Prebuilt => not_implemented("prebuilt"),
-        Mode::Source => not_implemented("source"),
+        Mode::Source => source::build_and_link(),
         Mode::System => system::link(),
     }
 }
 
 fn not_implemented(mode: &str) -> Result<()> {
     Err(format!(
-        "the `{mode}` mode is not implemented yet. Install Mt-KaHyPar and enable the feature `system`"
+        "the `{mode}` mode is not implemented yet. Enable the feature `source`, or install Mt-KaHyPar and enable the feature `system`"
     ))
 }
 

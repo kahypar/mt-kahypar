@@ -19,10 +19,21 @@ default = ["prebuilt"]
 
 # link a prebuilt static library (not implemented yet)
 prebuilt = []
-# build Mt-KaHyPar from source (not implemented yet)
+# build Mt-KaHyPar from source
 source = []
 # dynamically link an installed version of Mt-KaHyPar
 system = []
+
+# The following features configure the build from source, thus they also enable the source mode.
+
+# optimize for the CPU of this machine (-march=native -mtune=native)
+native = ["source"]
+# build TBB as dynamic library (default: static)
+tbb-dynamic = ["source"]
+# dynamically link an installed version of TBB (takes precedence over tbb-dynamic)
+tbb-system = ["source"]
+# use hwloc, which must be installed on the system (improves performance on NUMA machines)
+hwloc = ["source"]
 
 [build-dependencies]
 pkg-config = "0.3"

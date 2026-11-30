@@ -644,6 +644,10 @@ if(${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_CURRENT_SOURCE_DIR})
     # preparation for rust crate
     include(SetupRust)
   endif()
+  if(DEFINED KAHYPAR_LINK_INFO_FILE)
+    # used by the build script of the rust crate
+    include(WriteLinkInfo)
+  endif()
   if(KAHYPAR_PYTHON AND DEFINED SKBUILD_PROJECT_NAME)
     # build python wheel
     if(NOT KAHYPAR_DOWNLOAD_TBB OR NOT DEFINED KAHYPAR_TBB_DIR)

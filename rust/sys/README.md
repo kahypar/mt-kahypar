@@ -11,12 +11,48 @@ C enums are represented as integer newtypes, e.g., `mt_kahypar_preset_type_t::DE
 | Feature | Linked library |
 |---|---|
 | `prebuilt` (default) | prebuilt static library (*not implemented yet*) |
-| `source` | static library which is built from source (*not implemented yet*) |
+| `source` | static library which is built from source |
 | `system` | dynamically links an installed version of Mt-KaHyPar |
 
 If multiple features are enabled, the precedence is `system` > `source` > `prebuilt`.
 The environment variable `MTKAHYPAR_SYS_MODE` (`prebuilt`, `source` or `system`)
 overrides the features.
+
+### `source`
+
+Requires cmake (>= 3.26), git, a compiler with C++20 support and network access for downloading the
+dependencies. Note that compiling the library takes several minutes and needs a lot of memory.
+The number of parallel jobs can be limited via `cargo build -j <N>` (or `CARGO_BUILD_JOBS`).
+The library is always built in release mode, and cross-compilation is not supported.
+
+The following features configure the build (and enable the `source` mode):
+
+| Feature | Effect |
+|---|---|
+| `native` | optimizes for the CPU of this machine (`-march=native -mtune=native`) |
+| `tbb-dynamic` | builds TBB as a dynamic library, see below |
+| `tbb-system` | dynamically links an installed version of TBB (takes precedence over `tbb-dynamic`) |
+| `hwloc` | uses hwloc, which must be installed on the system (improves performance on NUMA machines) |
+
+Per default, TBB is built from source and linked statically. If other parts of your program also use TBB,
+dynamic linking avoids that there are multiple instances of the TBB scheduler.
+
+Additionally, the build is affected by the following environment variables:
+
+- `MTKAHYPAR_SYS_TBB`: `static`, `dynamic` or `system`, overrides the features
+- `MTKAHYPAR_SYS_EXTENDED_INSTRUCTIONS`: per default, instructions are used which are not available on very old
+  x86 CPUs (SSE4.2, `cmpxchg16b` and `crc32`). Can be disabled with `OFF`, which also disables a faster
+  hash table for the Steiner tree metric.
+- `MTKAHYPAR_SYS_CMAKE_ARGS`: additional arguments for cmake, separated by whitespace (quoting is not supported)
+- variables that are used by cmake, such as `CC`, `CXX`, `CMAKE_GENERATOR` and `CMAKE_PREFIX_PATH`
+
+With `tbb-dynamic`, the library is found automatically if the program is executed via `cargo run` or `cargo test`.
+Otherwise, either the TBB library needs to be shipped with the program or an rpath must be set. The directory
+is available to the build scripts of direct dependents:
+
+```rust,ignore
+println!("cargo::rustc-link-arg=-Wl,-rpath,{}", std::env::var("DEP_MTKAHYPAR_LIBDIR").unwrap());
+```
 
 ### `system`
 
