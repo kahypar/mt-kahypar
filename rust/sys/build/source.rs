@@ -26,6 +26,9 @@ const CMAKE_ENV_VARS: [&str; 11] = [
     "PKG_CONFIG_PATH",
 ];
 
+/// Dependencies which are included in the published crate (see xtask/src/vendor.rs).
+const DEPENDENCIES: [&str; 5] = ["cli11", "kahypar-shared-resources", "WHFC", "parlay", "tbb"];
+
 /// The parts of the source tree which are used by the library.
 const SOURCES: [&str; 6] = [
     "CMakeLists.txt",
@@ -86,7 +89,12 @@ pub fn build_and_link() -> Result<()> {
     configure(&source_dir, &build_dir, &link_info)?;
     let mut build = Command::new("cmake");
     build.arg("--build").arg(&build_dir);
-    build.args(["--target", "mtkahypar", "--config", "Release"]);
+    build.args([
+        "--target",
+        "mtkahypar_link_libraries",
+        "--config",
+        "Release",
+    ]);
     build.args(["--parallel", &required_env("NUM_JOBS")?]);
     execute(build)?;
 
@@ -95,20 +103,40 @@ pub fn build_and_link() -> Result<()> {
 
 fn find_source_dir() -> Result<PathBuf> {
     let manifest_dir = PathBuf::from(required_env("CARGO_MANIFEST_DIR")?);
-    // in the published crate, the sources are included in the vendor directory
-    let candidates = [manifest_dir.join("vendor"), manifest_dir.join("../..")];
-    let source_dir = candidates
-        .into_iter()
-        .find(|dir| dir.join("mt-kahypar/definitions.h").exists())
-        .ok_or("the source code of Mt-KaHyPar was not found")?;
+    // The repository has precedence, since in this case the vendored sources might be outdated.
+    let repo_dir = manifest_dir.join("../..");
+    let source_dir = if repo_dir.join("rust/Cargo.toml.in").exists() {
+        repo_dir
+    } else {
+        // the published crate includes all sources
+        manifest_dir.join("vendor")
+    };
+    if !source_dir.join("CMakeLists.txt").exists() {
+        return Err("the source code of Mt-KaHyPar was not found".into());
+    }
     for path in SOURCES {
         watch_files(&source_dir.join(path))?;
     }
     Ok(source_dir)
 }
 
-/// Registers all files with cargo. We can't use the directories directly, since cmake generates
-/// a header within the source tree and thereby always updates the timestamp of the directory.
+/// Dependencies that are part of the published crate do not need to be downloaded.
+fn vendored_dependency_args(source_dir: &Path) -> Result<Vec<String>> {
+    let external_dir = source_dir.join("external");
+    let mut args = Vec::new();
+    if external_dir.exists() {
+        args.push("-DFETCHCONTENT_FULLY_DISCONNECTED=ON".into());
+        for name in DEPENDENCIES {
+            let dir = external_dir.join(name);
+            let option = format!("FETCHCONTENT_SOURCE_DIR_{}", name.to_ascii_uppercase());
+            args.push(format!("-D{option}={}", path_str(&dir)?));
+        }
+    }
+    Ok(args)
+}
+
+/// Registers all files with cargo. We don't use the directories directly, since their timestamp might
+/// change even if no source file is modified (e.g., due to temporary files created by an editor).
 /// Note that new files are still detected, because they must be added to a CMakeLists.txt.
 fn watch_files(path: &Path) -> Result<()> {
     if path.is_dir() {
@@ -116,7 +144,7 @@ fn watch_files(path: &Path) -> Result<()> {
         for entry in fs::read_dir(path).map_err(error)? {
             watch_files(&entry.map_err(error)?.path())?;
         }
-    } else if !path.ends_with("mt-kahypar/io/version.h") {
+    } else {
         println!("cargo::rerun-if-changed={}", path.display());
     }
     Ok(())
@@ -125,6 +153,7 @@ fn watch_files(path: &Path) -> Result<()> {
 fn configure(source_dir: &Path, build_dir: &Path, link_info: &Path) -> Result<()> {
     let mut args = cmake_args()?;
     args.push(format!("-DKAHYPAR_LINK_INFO_FILE={}", path_str(link_info)?));
+    args.extend(vendored_dependency_args(source_dir)?);
     // user-provided arguments come last, such that they take precedence
     if let Some(user_args) = env_var(ENV_CMAKE_ARGS)? {
         args.extend(user_args.split_whitespace().map(String::from));
@@ -159,6 +188,8 @@ fn cmake_args() -> Result<Vec<String>> {
     };
 
     let define = |name: &str, value: bool| format!("-D{name}={}", if value { "ON" } else { "OFF" });
+    // avoids symbol clashes if the program also contains another instance of TBB
+    let is_linux = required_env("CARGO_CFG_TARGET_OS")? == "linux";
     let mut args = vec![
         // A debug build would use sanitizers, which is not compatible with the Rust build.
         "-DCMAKE_BUILD_TYPE=Release".into(),
@@ -178,6 +209,10 @@ fn cmake_args() -> Result<Vec<String>> {
         define("KAHYPAR_DISABLE_HWLOC", !cfg!(feature = "hwloc")),
         define("KAHYPAR_DOWNLOAD_TBB", tbb != Tbb::System),
         define("KAHYPAR_STATIC_LINK_TBB", tbb == Tbb::Static),
+        define(
+            "KAHYPAR_HIDE_STATIC_SYMBOLS",
+            tbb == Tbb::Static && is_linux,
+        ),
     ];
     if target_env() == "msvc" {
         // must be the same C runtime that is used by Rust

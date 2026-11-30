@@ -1,4 +1,5 @@
-# Script that generates the Cargo.toml of the Rust bindings and creates a target for updating the bindings
+# Script that generates the Cargo.toml of the Rust bindings and creates targets for updating the bindings
+# and for collecting the source code that is part of the published crate
 
 # Cargo requires exactly three components. Further, MT_KAHYPAR_VERSION_SUFFIX is not included
 # since cargo would interpret it as a pre-release (e.g., 1.7.0-1 is smaller than 1.7.0).
@@ -22,6 +23,19 @@ if(CARGO_COMMAND)
     COMMENT "Generating Rust bindings"
     USES_TERMINAL
     VERBATIM)
+  if(KAHYPAR_DOWNLOAD_TBB AND NOT KAHYPAR_DISABLE_PARLAY)
+    FetchContent_GetProperties(TBB SOURCE_DIR tbb_SOURCE_DIR)
+    add_custom_target(rust-vendor
+      COMMAND ${CARGO_COMMAND} xtask vendor
+        "${cli11_SOURCE_DIR}" "${kahypar-shared-resources_SOURCE_DIR}" "${whfc_SOURCE_DIR}"
+        "${parlay_SOURCE_DIR}" "${tbb_SOURCE_DIR}"
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust
+      COMMENT "Collecting sources for the Rust crate"
+      USES_TERMINAL
+      VERBATIM)
+  else()
+    message(STATUS "The target rust-vendor is not available, it requires -DKAHYPAR_DOWNLOAD_TBB=On and -DKAHYPAR_DISABLE_PARLAY=Off")
+  endif()
 else()
-  message(WARNING "cargo not found, the target rust-bindgen is not available.")
+  message(WARNING "cargo not found, the targets rust-bindgen and rust-vendor are not available.")
 endif()

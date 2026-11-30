@@ -11,6 +11,8 @@ keywords = ["hypergraph", "graph", "partitioning", "ffi"]
 categories = ["external-ffi-bindings", "algorithms", "science"]
 links = "mtkahypar"
 build = "build/main.rs"
+# explicitly specified since the vendor directory is ignored by git
+include = ["/LICENSE", "/README.md", "/build", "/src", "/tests", "/vendor"]
 
 [features]
 default = ["prebuilt"]

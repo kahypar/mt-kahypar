@@ -20,8 +20,8 @@ overrides the features.
 
 ### `source`
 
-Requires cmake (>= 3.26), git, a compiler with C++20 support and network access for downloading the
-dependencies. Note that compiling the library takes several minutes and needs a lot of memory.
+Requires cmake (>= 3.26) and a compiler with C++20 support. The source code of Mt-KaHyPar and its dependencies
+is part of the crate, i.e., no network access is necessary. Note that compiling the library takes several minutes and needs a lot of memory.
 The number of parallel jobs can be limited via `cargo build -j <N>` (or `CARGO_BUILD_JOBS`).
 The library is always built in release mode, and cross-compilation is not supported.
 
@@ -35,7 +35,8 @@ The following features configure the build (and enable the `source` mode):
 | `hwloc` | uses hwloc, which must be installed on the system (improves performance on NUMA machines) |
 
 Per default, TBB is built from source and linked statically. If other parts of your program also use TBB,
-dynamic linking avoids that there are multiple instances of the TBB scheduler.
+dynamic linking avoids that there are multiple instances of the TBB scheduler. On Linux, the symbols of the static
+TBB library are hidden, such that there are no clashes with other versions of TBB.
 
 Additionally, the build is affected by the following environment variables:
 

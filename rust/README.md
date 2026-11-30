@@ -18,6 +18,19 @@ in `sys/tests/symbols.rs`. This also updates the `Cargo.toml`, if the version ha
 cmake --build build --target rust-bindgen
 ```
 
+Before publishing the crate, the sources of Mt-KaHyPar and its dependencies must be copied to `sys/vendor`.
+This requires a build directory where TBB is downloaded:
+
+```sh
+cmake -B build-vendor --preset=default -DKAHYPAR_SETUP_RUST=On -DKAHYPAR_DOWNLOAD_TBB=On
+cmake --build build-vendor --target rust-vendor
+```
+
+Cargo considers the vendored files as uncommitted changes, thus `cargo package` and `cargo publish` require
+`--allow-dirty`. Make sure that there are no other uncommitted changes (`rust-vendor` prints a warning in this case).
+
+When working in the repository, `sys/vendor` is not used and the dependencies are downloaded by cmake instead.
+
 `cargo xtask check` verifies that the bindings are up to date.
 
 If a patch release changes the C interface, `MIN_LIBRARY_VERSION` in `sys/build/system.rs` must be increased.
