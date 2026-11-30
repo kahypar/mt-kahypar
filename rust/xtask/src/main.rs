@@ -10,7 +10,7 @@ const USAGE: &str = "Usage: cargo xtask <command>
 
 Commands:
   bindgen    regenerate sys/src/bindings.rs from include/mtkahypar.h (requires libclang)
-  check      verify that the bindings and the version are up to date";
+  check      verify that sys/src/bindings.rs is up to date";
 
 fn main() -> Result<()> {
     match std::env::args().nth(1).as_deref() {
@@ -60,23 +60,5 @@ fn check() -> Result<()> {
         return Err("bindings.rs is outdated, run `cargo xtask bindgen`".into());
     }
 
-    let cmake = fs::read_to_string(repo_dir().join("CMakeLists.txt"))?;
-    let library = quoted_value(&cmake, "set(MT_KAHYPAR_VERSION \"").ok_or("no CMake version")?;
-    let manifest = fs::read_to_string(rust_dir().join("Cargo.toml"))?;
-    let package = quoted_value(&manifest, "\nversion = \"").ok_or("no package version")?;
-    // cargo always requires three components
-    let expected = match library.split('.').count() {
-        1 => format!("{library}.0.0"),
-        2 => format!("{library}.0"),
-        _ => library.to_string(),
-    };
-    if package != expected {
-        return Err(format!("package version is {package}, expected {expected}").into());
-    }
     Ok(())
-}
-
-fn quoted_value<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
-    let start = text.find(prefix)? + prefix.len();
-    text[start..].split('"').next()
 }

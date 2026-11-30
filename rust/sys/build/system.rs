@@ -18,11 +18,19 @@ pub fn link() -> Result<()> {
     }
 }
 
-/// The bindings need a library that is at least as new,
-/// while a new major version has an incompatible ABI.
+/// Minimum version of the library, in addition to the default rule (same major and minor version).
+///
+/// Needs to be updated if a patch release changes the C interface, e.g., adds a new function.
+/// It has no effect anymore once the minor version is increased, thus there is no need to reset it.
+const MIN_LIBRARY_VERSION: Version = (1, 7, 1); // mt_kahypar_terminate
+
+/// By default, the patch version of the library may be older than the crate.
+/// A new major version of the library has an incompatible ABI.
 fn version_range() -> (Version, Version) {
-    let required = parse_version(env!("CARGO_PKG_VERSION")).expect("invalid package version");
-    (required, (required.0 + 1, 0, 0))
+    let (major, minor, _) =
+        parse_version(env!("CARGO_PKG_VERSION")).expect("invalid package version");
+    let min = MIN_LIBRARY_VERSION.max((major, minor, 0));
+    (min, (major + 1, 0, 0))
 }
 
 /// Also accepts versions with less than three components, such as `1.7`.
@@ -39,17 +47,17 @@ fn display((major, minor, patch): Version) -> String {
 }
 
 fn link_via_pkg_config() -> Result<()> {
-    let (min, max) = version_range();
+    // The version is checked by us, since pkg-config considers 1.8 to be smaller than 1.8.0.
     let library = pkg_config::Config::new()
-        .range_version(display(min).as_str()..display(max).as_str())
         .probe("mtkahypar")
         .map_err(|error| {
             format!(
-                "no compatible installation of Mt-KaHyPar found via pkg-config. Install version >= {} \
+                "no installation of Mt-KaHyPar found via pkg-config. Install version >= {} \
                  or set MTKAHYPAR_DIR to the installation prefix.\n\n{error}",
-                display(min)
+                display(version_range().0)
             )
         })?;
+    check_version(parse_version(&library.version), "pkg-config")?;
     for dir in &library.link_paths {
         println!("cargo::metadata=libdir={}", dir.display());
     }
@@ -64,7 +72,8 @@ fn link_from_dir(prefix: &Path) -> Result<()> {
         )
     })?;
     println!("cargo::rerun-if-changed={}", lib_dir.display());
-    check_version(&lib_dir.join("pkgconfig").join("mtkahypar.pc"))?;
+    let pc_file = lib_dir.join("pkgconfig").join("mtkahypar.pc");
+    check_version(read_version(&pc_file), &pc_file.display().to_string())?;
 
     println!("cargo::rustc-link-search=native={}", lib_dir.display());
     println!("cargo::rustc-link-lib=dylib=mtkahypar");
@@ -94,18 +103,17 @@ fn find_lib_dir(prefix: &Path) -> Option<PathBuf> {
     .find(|dir| dir.join(file_name).exists())
 }
 
-fn check_version(pc_file: &Path) -> Result<()> {
-    let version = fs::read_to_string(pc_file).ok().and_then(|content| {
-        let line = content
-            .lines()
-            .find_map(|line| line.strip_prefix("Version:"))?;
-        parse_version(line)
-    });
+fn read_version(pc_file: &Path) -> Option<Version> {
+    let content = fs::read_to_string(pc_file).ok()?;
+    let version = content
+        .lines()
+        .find_map(|line| line.strip_prefix("Version:"))?;
+    parse_version(version)
+}
+
+fn check_version(version: Option<Version>, origin: &str) -> Result<()> {
     let Some(version) = version else {
-        println!(
-            "cargo::warning=could not determine the version of Mt-KaHyPar from {}",
-            pc_file.display()
-        );
+        println!("cargo::warning=could not determine the version of Mt-KaHyPar via {origin}");
         return Ok(());
     };
 

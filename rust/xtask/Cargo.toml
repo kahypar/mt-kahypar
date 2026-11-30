@@ -5,4 +5,5 @@ edition.workspace = true
 publish = false
 
 [dependencies]
-bindgen = "0.72"
+# fixed version, since the output must be reproducible
+bindgen = "=0.72.1"

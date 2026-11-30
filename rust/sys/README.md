@@ -16,13 +16,14 @@ C enums are represented as integer newtypes, e.g., `mt_kahypar_preset_type_t::DE
 
 If multiple features are enabled, the precedence is `system` > `source` > `prebuilt`.
 The environment variable `MTKAHYPAR_SYS_MODE` (`prebuilt`, `source` or `system`)
-overrides the features. `MTKAHYPAR_SYS_MODE=system` still requires the `system` feature.
+overrides the features.
 
 ### `system`
 
 The library is located via `pkg-config`. Alternatively, `MTKAHYPAR_DIR` can be set to the
 installation prefix, i.e., the directory which contains `lib/libmtkahypar.so`.
-The installed library must have the same major version as this crate and must not be older.
+The installed library must have the same major version as this crate and at least the same minor
+version. Some releases additionally require a specific patch version.
 
 If the library is not installed in a default location, it is also necessary that the dynamic linker
 finds it at runtime (e.g., via `LD_LIBRARY_PATH` or an rpath). The library directory is available

@@ -1,4 +1,3 @@
-#[cfg(feature = "system")]
 mod system;
 
 use std::env;
@@ -56,12 +55,7 @@ fn run() -> Result<()> {
     match Mode::select()? {
         Mode::Prebuilt => not_implemented("prebuilt"),
         Mode::Source => not_implemented("source"),
-        #[cfg(feature = "system")]
         Mode::System => system::link(),
-        #[cfg(not(feature = "system"))]
-        Mode::System => {
-            Err("MTKAHYPAR_SYS_MODE=system requires that the feature `system` is enabled".into())
-        }
     }
 }
 

@@ -1,11 +1,12 @@
+# Cargo.toml is generated from Cargo.toml.in by cmake (-DKAHYPAR_SETUP_RUST=On), do not edit.
+
 [workspace]
 resolver = "2"
 members = ["sys", "xtask"]
 default-members = ["sys"]
 
 [workspace.package]
-# must be equal to the version of the C++ library (verified by `cargo xtask check`)
-version = "1.7.1"
+version = "@MT_KAHYPAR_RUST_VERSION@"
 edition = "2021"
 rust-version = "1.77"
 license = "MIT"

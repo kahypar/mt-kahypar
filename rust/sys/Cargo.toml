@@ -22,7 +22,7 @@ prebuilt = []
 # build Mt-KaHyPar from source (not implemented yet)
 source = []
 # dynamically link an installed version of Mt-KaHyPar
-system = ["dep:pkg-config"]
+system = []
 
 [build-dependencies]
-pkg-config = { version = "0.3", optional = true }
+pkg-config = "0.3"

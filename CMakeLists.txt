@@ -91,6 +91,7 @@ option(KAHYPAR_STATIC_LINK_DEPENDENCIES "In static build, also link dependencies
 option(KAHYPAR_STATIC_LINK_TBB "In static build, also link TBB statically. Note that this is not officially supported!" OFF)
 option(KAHYPAR_INSTALL_CLI "Provide a target to install an executable binary `mtkahypar`." OFF)
 option(KAHYPAR_BUILD_DEBIAN_PACKAGE "Provide a target to build a debian package." OFF)
+option(KAHYPAR_SETUP_RUST "Generate the Cargo.toml for the Rust bindings and provide a target `rust-bindgen` to update them." OFF)
 
 # dependencies
 option(KAHYPAR_DOWNLOAD_TBB "Download TBB automatically." ${MSVC})
@@ -638,6 +639,10 @@ if(${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_CURRENT_SOURCE_DIR})
     # preparation for python wheel
     message(STATUS "Setting up Python build; version = ${PROJECT_VERSION}${MT_KAHYPAR_VERSION_SUFFIX}")
     configure_file(${CMAKE_CURRENT_SOURCE_DIR}/pyproject.toml.in ${CMAKE_CURRENT_SOURCE_DIR}/pyproject.toml @ONLY)
+  endif()
+  if(KAHYPAR_SETUP_RUST)
+    # preparation for rust crate
+    include(SetupRust)
   endif()
   if(KAHYPAR_PYTHON AND DEFINED SKBUILD_PROJECT_NAME)
     # build python wheel
