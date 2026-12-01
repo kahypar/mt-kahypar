@@ -12,3 +12,4 @@ readme = "README.md"
 links = "mtkahypar_sys_@PLATFORM_IDENTIFIER@"
 # explicitly specified since the directories are ignored by git
 include = ["/LICENSE", "/README.md", "/build.rs", "/lib", "/licenses", "/src"]
+@PLATFORM_DEPENDENCIES@

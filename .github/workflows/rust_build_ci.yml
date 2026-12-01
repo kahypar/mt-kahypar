@@ -109,7 +109,7 @@ jobs:
         shell: cmd
         run: |
           python -m pip install --target tbb_install --no-deps tbb tbb-devel || exit /b 1
-          python rust\prebuilt\clash_test\run_windows.py rust\prebuilt\${{ matrix.platform }}\lib\mtkahypar_merged.lib tbb_install || exit /b 1
+          python rust\prebuilt\clash_test\run_windows.py build\prebuilt\mtkahypar_merged.lib tbb_install || exit /b 1
           rmdir /s /q tbb_install
 
       - name: Package Crate

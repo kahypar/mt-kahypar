@@ -2,6 +2,7 @@
 //! the published crate can be built without network access.
 
 use std::fs;
+use std::io::Write;
 use std::path::Path;
 use std::process::Command;
 
@@ -120,10 +121,25 @@ pub fn prebuilt(args: Vec<String>) -> Result<()> {
     copy_licenses(&growt.join("utils"), "growt-utils", &licenses)?;
     // last, such that the library only exists if everything was successful
     let library = Path::new(library);
-    fs::copy(
-        library,
-        lib_dir.join(library.file_name().ok_or("invalid library")?),
-    )?;
+    let name = library
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or("invalid library")?;
+    if platform.starts_with("windows") {
+        // otherwise, the crate would exceed the size limit of crates.io
+        compress(library, &lib_dir.join(format!("{name}.xz")))?;
+    } else {
+        fs::copy(library, lib_dir.join(name))?;
+    }
+    Ok(())
+}
+
+fn compress(source: &Path, target: &Path) -> Result<()> {
+    let options = lzma_rust2::XzOptions::with_preset(9);
+    let file = std::io::BufWriter::new(fs::File::create(target)?);
+    let mut writer = lzma_rust2::XzWriter::new(file, options)?;
+    std::io::copy(&mut fs::File::open(source)?, &mut writer)?;
+    writer.finish()?.flush()?;
     Ok(())
 }
 
