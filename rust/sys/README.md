@@ -21,7 +21,7 @@ overrides the features. Note that `prebuilt` is only possible if the feature is 
 ### `prebuilt`
 
 Links a prebuilt static library that is provided by a separate crate, i.e., nothing is downloaded by the build script.
-The library includes TBB (with hidden symbols, except on Windows) and does not use hwloc. On x86, a CPU with SSE4.2
+The library includes TBB (with hidden or renamed symbols) and does not use hwloc. On x86, a CPU with SSE4.2
 and `cmpxchg16b` is required.
 
 | Target | Requirements |

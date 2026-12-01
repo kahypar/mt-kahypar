@@ -34,6 +34,9 @@ cmake -B build-prebuilt --preset=rust-prebuilt
 cmake --build build-prebuilt --target rust-prebuilt
 ```
 
+On Windows, the long symbol names are replaced by short ones, since the library would be too large otherwise.
+This requires `rustup component add llvm-tools`.
+
 Cargo considers the vendored files as uncommitted changes, thus `cargo package` and `cargo publish` require
 `--allow-dirty`. Make sure that there are no other uncommitted changes (`rust-vendor` prints a warning in this case).
 

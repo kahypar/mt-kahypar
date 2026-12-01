@@ -55,16 +55,21 @@ if(CARGO_COMMAND)
     string(REPLACE "amd64" "x86_64" RUST_PLATFORM "${RUST_PLATFORM}")
     if(KAHYPAR_MERGED_LIBRARY AND KAHYPAR_DISABLE_HWLOC AND NOT KAHYPAR_ENABLE_ARCH_COMPILE_OPTIMIZATIONS
        AND CMAKE_BUILD_TYPE STREQUAL "Release" AND IS_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust/prebuilt/${RUST_PLATFORM})
-      # symbols that are not necessary for linking increase the size notably
-      set(RUST_STRIP_COMMAND "")
+      # symbols that are not necessary for linking (or their names) increase the size notably
+      cmake_path(GET KAHYPAR_MERGED_LIBRARY FILENAME RUST_LIBRARY_NAME)
+      set(RUST_LIBRARY ${CMAKE_CURRENT_BINARY_DIR}/prebuilt/${RUST_LIBRARY_NAME})
       if(APPLE)
-        set(RUST_STRIP_COMMAND COMMAND ${CMAKE_STRIP} -S -x ${KAHYPAR_MERGED_LIBRARY})
-      elseif(NOT MSVC)
-        set(RUST_STRIP_COMMAND COMMAND ${CMAKE_STRIP} --strip-unneeded ${KAHYPAR_MERGED_LIBRARY})
+        set(RUST_STRIP_COMMAND ${CMAKE_STRIP} -S -x ${RUST_LIBRARY})
+      elseif(MSVC)
+        set(RUST_STRIP_COMMAND ${CARGO_COMMAND} xtask shorten ${RUST_LIBRARY})
+      else()
+        set(RUST_STRIP_COMMAND ${CMAKE_STRIP} --strip-unneeded ${RUST_LIBRARY})
       endif()
       add_custom_target(rust-prebuilt
-        ${RUST_STRIP_COMMAND}
-        COMMAND ${CARGO_COMMAND} xtask prebuilt ${RUST_PLATFORM} ${KAHYPAR_MERGED_LIBRARY} ${RUST_DEPENDENCY_DIRS}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/prebuilt
+        COMMAND ${CMAKE_COMMAND} -E copy ${KAHYPAR_MERGED_LIBRARY} ${RUST_LIBRARY}
+        COMMAND ${RUST_STRIP_COMMAND}
+        COMMAND ${CARGO_COMMAND} xtask prebuilt ${RUST_PLATFORM} ${RUST_LIBRARY} ${RUST_DEPENDENCY_DIRS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust
         COMMENT "Creating prebuilt library for the Rust crate (${RUST_PLATFORM})"
         USES_TERMINAL

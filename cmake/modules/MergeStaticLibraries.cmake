@@ -44,8 +44,10 @@ if(MSVC AND CMAKE_AR)
   # The TBB headers would add a dependency on tbb12.lib, which does not exist for the user of the merged library.
   target_compile_definitions(MtKaHyPar-BuildFlags INTERFACE
     __TBB_NO_IMPLICIT_LINKAGE=1 __TBBMALLOC_NO_IMPLICIT_LINKAGE=1)
+  # Do not emit unreferenced inline functions, which more than halves the size of the library.
+  target_compile_options(MtKaHyPar-BuildFlags INTERFACE /Zc:inline)
   set(MERGED_LIBRARY "${CMAKE_CURRENT_BINARY_DIR}/lib/mtkahypar_merged.lib")
-  # hiding the symbols is not possible
+  # hiding the symbols is not possible (but they are renamed for the prebuilt library, see rust/xtask/src/shorten.rs)
   set(MERGE_COMMANDS COMMAND ${CMAKE_AR} /NOLOGO /OUT:${MERGED_LIBRARY} ${STATIC_LIBRARIES})
 elseif(MERGE_COMMANDS)
   list(APPEND MERGE_COMMANDS
