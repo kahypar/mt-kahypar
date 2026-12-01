@@ -191,11 +191,12 @@ jobs:
           esac
           if ! command -v cargo; then
             curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           fi
 
       - name: Test Crates
         run: |
+          # note: GITHUB_PATH does not work for all containers
+          if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
           cd crates
           mkdir .cargo
           echo "[patch.crates-io]" > .cargo/config.toml

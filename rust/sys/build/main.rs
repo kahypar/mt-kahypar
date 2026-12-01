@@ -73,7 +73,10 @@ fn required_env(name: &str) -> Result<String> {
 fn link_cpp_runtime() -> Result<()> {
     let is_msvc = required_env("CARGO_CFG_TARGET_ENV")? == "msvc";
     match required_env("CARGO_CFG_TARGET_OS")?.as_str() {
-        _ if is_msvc => {}
+        _ if is_msvc => {
+            println!("cargo::rustc-link-lib=dylib=advapi32");
+            println!("cargo::rustc-link-lib=dylib=shell32");
+        }
         "macos" | "freebsd" | "openbsd" => println!("cargo::rustc-link-lib=dylib=c++"),
         _ => {
             println!("cargo::rustc-link-lib=dylib=stdc++");
