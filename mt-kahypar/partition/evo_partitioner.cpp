@@ -335,6 +335,8 @@ namespace mt_kahypar {
         individual->setParentBestFitness(parent_best_fitness);
         size_t dist_to_parent = individual->distToParent();
         size_t strong_dist_to_parent = individual->strongDistToParent();
+        const HypernodeID contraction_limit_multiplier = individual->contractionLimitMultiplier();
+        const double max_allowed_weight_multiplier = individual->maxAllowedWeightMultiplier();
         const long long ts_ms = evolutionary::currentTimestampMs();
         const HyperedgeWeight offspring_fit = individual->fitness();
         const InsertionDetails ins_details = population.insertWithDetails(std::move(individual), context);
@@ -352,7 +354,9 @@ namespace mt_kahypar {
             ins_details.strong_dist_to_replaced,
             ins_details.min_dist_pop,
             ins_details.strong_min_dist_pop,
-            ins_details.was_accepted ? static_cast<int>(ins_details.position) : -1
+            ins_details.was_accepted ? static_cast<int>(ins_details.position) : -1,
+            contraction_limit_multiplier,
+            max_allowed_weight_multiplier
         };
         const bool was_new_best = stats.recordOffspring(event);
 
@@ -430,6 +434,8 @@ namespace mt_kahypar {
             child->setParentBestFitness(parent_best_fit);
             child->setDistToParent(dist);
             child->setStrongDistToParent(strong_dist);
+            child->setCoarseningMultipliers(context.coarsening.contraction_limit_multiplier,
+                                            context.coarsening.max_allowed_weight_multiplier);
         }
         return { child, combine_strategy, parent_best_fit};
     }
@@ -469,6 +475,8 @@ namespace mt_kahypar {
             child->setParentBestFitness(parent_fit);
             child->setDistToParent(dist);
             child->setStrongDistToParent(strong_dist);
+            child->setCoarseningMultipliers(context.coarsening.contraction_limit_multiplier,
+                                            context.coarsening.max_allowed_weight_multiplier);
         }
         return { child, mutate_strategy, parent_fit};
     }

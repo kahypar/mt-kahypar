@@ -69,7 +69,8 @@ void EvoRunLog::writeOffspringLog() const {
   if (!logsOffspring()) return;
   std::ofstream out(_offspring_log_file, std::ios::out | std::ios::trunc);
   out << "iteration,timestamp_ms,operator,parent_best_km1,offspring_km1,fitness_delta,dist_to_parent,"
-         "dist_to_replaced,min_dist_pop,was_accepted,was_new_best,replaced_slot,strong_dist_to_parent,strong_dist_to_replaced,strong_min_dist_pop\n";
+         "dist_to_replaced,min_dist_pop,was_accepted,was_new_best,replaced_slot,strong_dist_to_parent,strong_dist_to_replaced,strong_min_dist_pop,"
+         "contraction_limit_multiplier,max_allowed_weight_multiplier\n";
   for (const OffspringLogEntry& entry : _offspring) {
     const OffspringEvent& e = entry.event;
     out << e.iteration << ","
@@ -86,7 +87,9 @@ void EvoRunLog::writeOffspringLog() const {
         << e.replaced_slot << ","
         << e.strong_dist_to_parent << ","
         << e.strong_dist_to_replaced << ","
-        << e.strong_min_dist_pop << "\n";
+        << e.strong_min_dist_pop << ","
+        << e.contraction_limit_multiplier << ","
+        << e.max_allowed_weight_multiplier << "\n";
   }
 }
 

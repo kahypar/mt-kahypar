@@ -134,6 +134,16 @@ class Individual {
   inline void setStrongDistToParent(size_t dist) {
     _strong_dist_to_parent = dist;
   }
+  inline HypernodeID contractionLimitMultiplier() const {
+    return _contraction_limit_multiplier;
+  }
+  inline double maxAllowedWeightMultiplier() const {
+    return _max_allowed_weight_multiplier;
+  }
+  inline void setCoarseningMultipliers(HypernodeID contraction_limit_multiplier, double max_allowed_weight_multiplier) {
+    _contraction_limit_multiplier = contraction_limit_multiplier;
+    _max_allowed_weight_multiplier = max_allowed_weight_multiplier;
+  }
   inline void print() const {
     LOG << "Fitness:" << _fitness << " Origin:" << _origin_operator << " Born:" << _birth_iteration;
   }
@@ -170,6 +180,8 @@ class Individual {
   HyperedgeWeight _parent_best_fitness = 0;
   size_t _dist_to_parent = 0;
   size_t _strong_dist_to_parent = 0;
+  HypernodeID _contraction_limit_multiplier = 0;
+  double _max_allowed_weight_multiplier = 0.0;
 };
 std::ostream& operator<< (std::ostream& os, const Individual& individual);
 using Individuals = std::vector<std::shared_ptr<Individual>>;
