@@ -9,28 +9,129 @@ on:
 permissions:
   contents: read
 
-jobs:
-  package_crates:
-    name: Package Crates
+defaults:
+  run:
+    shell: bash
 
-    runs-on: ubuntu-22.04  # use old ubuntu for better backwards compatibility with system libraries
+jobs:
+  prebuilt_unix:
+    name: Prebuilt ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # use old ubuntu for better backwards compatibility with system libraries
+          - { platform: linux-x86_64, os: ubuntu-22.04, cc: gcc-11, cxx: g++-11 }
+          - { platform: linux-aarch64, os: ubuntu-22.04-arm, cc: gcc-11, cxx: g++-11 }
+          - { platform: macos-x86_64, os: macos-15-intel, cc: clang, cxx: clang++, deployment_target: "10.13" }
+          - { platform: macos-aarch64, os: macos-latest, cc: clang, cxx: clang++, deployment_target: "11.0" }
+    runs-on: ${{ matrix.os }}
     env:
-      CC: gcc-11
-      CXX: g++-11
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
 
     steps:
       - uses: actions/checkout@v7
 
       - name: Install Dependencies
         run: |
-          sudo apt-get -y update && sudo apt-get -y install gcc-11 g++-11 libclang-dev
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get -y update && sudo apt-get -y install gcc-11 g++-11 libtbb-dev
+          else
+            brew install tbb
+          fi
+          rustup toolchain install stable --profile minimal
           rustup default stable
 
       - name: Build Prebuilt Library
         run: |
+          if [ -n "${{ matrix.deployment_target }}" ]; then
+            export MACOSX_DEPLOYMENT_TARGET="${{ matrix.deployment_target }}"
+          fi
           cmake -B build --preset=rust-prebuilt
           cmake --build build -j4 --target rust-prebuilt
+          ls -l rust/prebuilt/${{ matrix.platform }}/lib
+
+      # requires a separate (dynamic) version of TBB
+      - name: Test for Symbol Clashes
+        run: |
+          flags=""
+          if [ "$RUNNER_OS" = "macOS" ]; then flags="-I$(brew --prefix)/include -L$(brew --prefix)/lib"; fi
+          rust/prebuilt/clash_test/run.sh rust/prebuilt/${{ matrix.platform }}/lib/libmtkahypar_merged.a $flags
+
+      - name: Package Crate
+        working-directory: rust
+        run: |
+          # cargo considers the generated files as uncommitted, thus we need to check for other changes manually
+          test -z "$(git status --porcelain)"
+          cargo package --allow-dirty --no-verify -p mtkahypar-sys-${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rust-crate-${{ matrix.platform }}
+          path: rust/target/package/*.crate
+          if-no-files-found: error
+
+
+  prebuilt_windows:
+    name: Prebuilt ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x86_64, os: windows-latest, arch: x64 }
+          - { platform: windows-aarch64, os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Dependencies
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Setup MSVC
+        uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Build Prebuilt Library
+        shell: cmd
+        run: |
+          cmake -B build --preset=rust-prebuilt -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl || exit /b 1
+          cmake --build build -j 4 --target rust-prebuilt || exit /b 1
+          dir rust\prebuilt\${{ matrix.platform }}\lib
+
+      - name: Package Crate
+        working-directory: rust
+        run: |
+          test -z "$(git status --porcelain)"
+          cargo package --allow-dirty --no-verify -p mtkahypar-sys-${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rust-crate-${{ matrix.platform }}
+          path: rust/target/package/*.crate
+          if-no-files-found: error
+
+
+  package_sys:
+    name: Package Bindings
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get -y update && sudo apt-get -y install libclang-dev
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+
+      - name: Collect Sources
+        run: |
+          cmake -B build --preset=rust-prebuilt
           cmake --build build --target rust-vendor
 
       - name: Check Bindings and Formatting
@@ -38,73 +139,75 @@ jobs:
         run: |
           cargo xtask check
           cargo fmt --all --check
-          cargo clippy --workspace --all-targets -- -D warnings
+          DOCS_RS=1 cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Package Crates
+      - name: Package Crate
         working-directory: rust
         run: |
-          # cargo considers the generated files as uncommitted, thus we need to check for other changes manually
           test -z "$(git status --porcelain)"
-          cargo package --allow-dirty -p mtkahypar-sys -p mtkahypar-sys-linux-x86_64
+          # the dependencies are not published yet, thus they must be packaged at the same time (without the library)
+          cargo package --allow-dirty --no-verify --workspace --exclude xtask
 
       - uses: actions/upload-artifact@v7
         with:
-          name: rust-crates
-          path: rust/target/package/*.crate
+          name: rust-crate-sys
+          path: rust/target/package/mtkahypar-sys-[0-9]*.crate
           if-no-files-found: error
 
 
-  test_prebuilt:
-    name: Test Prebuilt (${{ matrix.image }})
-    needs: [package_crates]
+  test:
+    name: Test ${{ matrix.features || 'prebuilt' }} (${{ matrix.image || matrix.os }})
+    needs: [prebuilt_unix, prebuilt_windows, package_sys]
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        image: ["ubuntu:22.04", "ubuntu:24.04", "debian:12", "rockylinux:9", "fedora:latest"]
+        features: [""]
         include:
-          - { image: "ubuntu:22.04", install: "apt-get -y update && apt-get -y install g++ curl ca-certificates" }
-          - { image: "ubuntu:24.04", install: "apt-get -y update && apt-get -y install g++ curl ca-certificates" }
-          - { image: "debian:12", install: "apt-get -y update && apt-get -y install g++ curl ca-certificates" }
-          - { image: "rockylinux:9", install: "dnf -y install gcc-c++ tar gzip" }
-          - { image: "fedora:latest", install: "dnf -y install gcc-c++ tar gzip" }
-
-    runs-on: ubuntu-24.04
+          - { os: macos-15-intel }
+          - { os: macos-latest }
+          - { os: windows-latest }
+          - { os: windows-11-arm }
+          - { os: ubuntu-24.04, features: source }
+          - { os: macos-latest, features: source }
+          - { os: windows-latest, features: source }
+    runs-on: ${{ matrix.os }}
     container: ${{ matrix.image }}
 
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: rust-crates
+          pattern: rust-crate-*
           path: crates
+          merge-multiple: true
 
       - name: Install Dependencies
+        shell: sh
         run: |
-          ${{ matrix.install }}
-          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          case "${{ matrix.image }}" in
+            ubuntu*|debian*) apt-get -y update && apt-get -y install g++ curl ca-certificates ;;
+            rockylinux*|fedora*) dnf -y install gcc-c++ tar gzip ;;
+          esac
+          if ! command -v cargo; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Test Crates
-        shell: bash
         run: |
-          . "$HOME/.cargo/env"
-          for crate in crates/*.crate; do tar xzf "$crate" -C crates; done
-          cd crates/mtkahypar-sys-[0-9]*/
-          prebuilt="$(echo "$PWD"/../mtkahypar-sys-linux-x86_64-[0-9]*/)"
-          cargo test --config "patch.crates-io.mtkahypar-sys-linux-x86_64.path='$prebuilt'"
-
-
-  test_source:
-    name: Test Source Build
-    needs: [package_crates]
-    runs-on: ubuntu-24.04
-
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: rust-crates
-          path: crates
-
-      - name: Test Crate
-        run: |
-          for crate in crates/*.crate; do tar xzf "$crate" -C crates; done
-          cd crates/mtkahypar-sys-[0-9]*/
-          prebuilt="$(echo "$PWD"/../mtkahypar-sys-linux-x86_64-[0-9]*/)"
-          cargo test -j4 --features source --config "patch.crates-io.mtkahypar-sys-linux-x86_64.path='$prebuilt'"
+          cd crates
+          mkdir .cargo
+          echo "[patch.crates-io]" > .cargo/config.toml
+          for file in *.crate; do
+            tar xzf "$file"
+            crate="${file%.crate}"
+            case "$crate" in
+              mtkahypar-sys-[0-9]*) sys="$crate" ;;
+              # the name is followed by the version
+              *) echo "${crate%-*}.path = '$crate'" >> .cargo/config.toml ;;
+            esac
+          done
+          cat .cargo/config.toml
+          cd "$sys"
+          cargo test -j4 --features "${{ matrix.features }}"

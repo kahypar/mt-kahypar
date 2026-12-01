@@ -2,7 +2,16 @@
 
 [workspace]
 resolver = "3"
-members = ["sys", "prebuilt/linux-x86_64", "xtask"]
+members = [
+    "sys",
+    "xtask",
+    "prebuilt/linux-x86_64",
+    "prebuilt/linux-aarch64",
+    "prebuilt/macos-x86_64",
+    "prebuilt/macos-aarch64",
+    "prebuilt/windows-x86_64",
+    "prebuilt/windows-aarch64",
+]
 default-members = ["sys"]
 
 [workspace.package]
@@ -15,3 +24,8 @@ repository = "https://github.com/kahypar/mt-kahypar"
 [workspace.dependencies]
 # the version must be exactly the same as for mtkahypar-sys
 mtkahypar-sys-linux-x86_64 = { path = "prebuilt/linux-x86_64", version = "=@MT_KAHYPAR_RUST_VERSION@" }
+mtkahypar-sys-linux-aarch64 = { path = "prebuilt/linux-aarch64", version = "=@MT_KAHYPAR_RUST_VERSION@" }
+mtkahypar-sys-macos-x86_64 = { path = "prebuilt/macos-x86_64", version = "=@MT_KAHYPAR_RUST_VERSION@" }
+mtkahypar-sys-macos-aarch64 = { path = "prebuilt/macos-aarch64", version = "=@MT_KAHYPAR_RUST_VERSION@" }
+mtkahypar-sys-windows-x86_64 = { path = "prebuilt/windows-x86_64", version = "=@MT_KAHYPAR_RUST_VERSION@" }
+mtkahypar-sys-windows-aarch64 = { path = "prebuilt/windows-aarch64", version = "=@MT_KAHYPAR_RUST_VERSION@" }

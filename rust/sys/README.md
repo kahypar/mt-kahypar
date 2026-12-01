@@ -21,13 +21,17 @@ overrides the features. Note that `prebuilt` is only possible if the feature is 
 ### `prebuilt`
 
 Links a prebuilt static library that is provided by a separate crate, i.e., nothing is downloaded by the build script.
-The library includes TBB (with hidden symbols), does not use hwloc, and requires a CPU with SSE4.2 and `cmpxchg16b`.
+The library includes TBB (with hidden symbols, except on Windows) and does not use hwloc. On x86, a CPU with SSE4.2
+and `cmpxchg16b` is required.
 
 | Target | Requirements |
 |---|---|
-| `x86_64-unknown-linux-gnu` | libstdc++ of GCC 11 or newer (e.g., Ubuntu 22.04, Debian 12 or RHEL 9) |
+| `{x86_64,aarch64}-unknown-linux-gnu` | libstdc++ of GCC 11 or newer (e.g., Ubuntu 22.04, Debian 12 or RHEL 9) |
+| `x86_64-apple-darwin` | macOS 10.13 or newer |
+| `aarch64-apple-darwin` | macOS 11 or newer |
+| `{x86_64,aarch64}-pc-windows-msvc` | not compatible with `crt-static` |
 
-The development files of libstdc++ are required for linking, which are part of the C++ compiler package
+On Linux, the development files of libstdc++ are required for linking, which are part of the C++ compiler package
 on most distributions (e.g., `g++` or `gcc-c++`).
 
 ### `source`
@@ -47,7 +51,7 @@ The following features configure the build (and enable the `source` mode):
 | `hwloc` | uses hwloc, which must be installed on the system (improves performance on NUMA machines) |
 
 Per default, TBB is built from source and linked statically. If other parts of your program also use TBB,
-dynamic linking avoids that there are multiple instances of the TBB scheduler. On Linux, the symbols of the static
+dynamic linking avoids that there are multiple instances of the TBB scheduler. On Linux and macOS, the symbols of the static
 TBB library are hidden, such that there are no clashes with other versions of TBB.
 
 Additionally, the build is affected by the following environment variables:

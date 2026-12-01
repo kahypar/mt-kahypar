@@ -1,0 +1,14 @@
+# generated from rust/prebuilt/template by cmake, do not edit
+
+[package]
+name = "mtkahypar-sys-@PLATFORM@"
+description = "Prebuilt Mt-KaHyPar library for mtkahypar-sys (@PLATFORM@)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+links = "mtkahypar_sys_@PLATFORM_IDENTIFIER@"
+# explicitly specified since the directories are ignored by git
+include = ["/LICENSE", "/README.md", "/build.rs", "/lib", "/licenses", "/src"]

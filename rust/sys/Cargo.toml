@@ -20,7 +20,14 @@ default = ["prebuilt"]
 # The MTKAHYPAR_SYS_MODE environment variable overrides the features.
 
 # link a prebuilt static library
-prebuilt = ["dep:mtkahypar-sys-linux-x86_64"]
+prebuilt = [
+    "dep:mtkahypar-sys-linux-x86_64",
+    "dep:mtkahypar-sys-linux-aarch64",
+    "dep:mtkahypar-sys-macos-x86_64",
+    "dep:mtkahypar-sys-macos-aarch64",
+    "dep:mtkahypar-sys-windows-x86_64",
+    "dep:mtkahypar-sys-windows-aarch64",
+]
 # build Mt-KaHyPar from source
 source = []
 # dynamically link an installed version of Mt-KaHyPar
@@ -39,6 +46,21 @@ hwloc = ["source"]
 
 [target.'cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))'.dependencies]
 mtkahypar-sys-linux-x86_64 = { workspace = true, optional = true }
+
+[target.'cfg(all(target_os = "linux", target_arch = "aarch64", target_env = "gnu"))'.dependencies]
+mtkahypar-sys-linux-aarch64 = { workspace = true, optional = true }
+
+[target.'cfg(all(target_os = "macos", target_arch = "x86_64"))'.dependencies]
+mtkahypar-sys-macos-x86_64 = { workspace = true, optional = true }
+
+[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
+mtkahypar-sys-macos-aarch64 = { workspace = true, optional = true }
+
+[target.'cfg(all(target_os = "windows", target_arch = "x86_64", target_env = "msvc"))'.dependencies]
+mtkahypar-sys-windows-x86_64 = { workspace = true, optional = true }
+
+[target.'cfg(all(target_os = "windows", target_arch = "aarch64", target_env = "msvc"))'.dependencies]
+mtkahypar-sys-windows-aarch64 = { workspace = true, optional = true }
 
 [build-dependencies]
 pkg-config = "0.3"

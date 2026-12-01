@@ -14,6 +14,20 @@ list(JOIN RUST_VERSION_COMPONENTS "." MT_KAHYPAR_RUST_VERSION)
 message(STATUS "Setting up Rust build; version = ${MT_KAHYPAR_RUST_VERSION}")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rust/Cargo.toml.in ${CMAKE_CURRENT_SOURCE_DIR}/rust/Cargo.toml @ONLY)
 
+# generate the crates that contain the prebuilt library for the respective platform
+set(RUST_TEMPLATE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/rust/prebuilt/template)
+foreach(PLATFORM linux-x86_64 linux-aarch64
+                 macos-x86_64 macos-aarch64
+                 windows-x86_64 windows-aarch64)
+  set(RUST_CRATE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/rust/prebuilt/${PLATFORM})
+  string(REPLACE "-" "_" PLATFORM_IDENTIFIER ${PLATFORM})
+  configure_file(${RUST_TEMPLATE_DIR}/Cargo.toml.in ${RUST_CRATE_DIR}/Cargo.toml @ONLY)
+  configure_file(${RUST_TEMPLATE_DIR}/README.md.in ${RUST_CRATE_DIR}/README.md @ONLY)
+  configure_file(${RUST_TEMPLATE_DIR}/build.rs ${RUST_CRATE_DIR}/build.rs COPYONLY)
+  configure_file(${RUST_TEMPLATE_DIR}/lib.rs ${RUST_CRATE_DIR}/src/lib.rs COPYONLY)
+  configure_file(${CMAKE_CURRENT_SOURCE_DIR}/LICENSE ${RUST_CRATE_DIR}/LICENSE COPYONLY)
+endforeach()
+
 # custom target for updating the bindings (building the target also updates the Cargo.toml if necessary)
 find_program(CARGO_COMMAND cargo HINTS "$ENV{HOME}/.cargo/bin")
 if(CARGO_COMMAND)
@@ -36,17 +50,28 @@ if(CARGO_COMMAND)
 
     # custom target for creating the prebuilt library, which must be portable (see the preset rust-prebuilt)
     string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}" RUST_PLATFORM)
+    string(REPLACE "darwin" "macos" RUST_PLATFORM "${RUST_PLATFORM}")
+    string(REPLACE "arm64" "aarch64" RUST_PLATFORM "${RUST_PLATFORM}")
+    string(REPLACE "amd64" "x86_64" RUST_PLATFORM "${RUST_PLATFORM}")
     if(KAHYPAR_MERGED_LIBRARY AND KAHYPAR_DISABLE_HWLOC AND NOT KAHYPAR_ENABLE_ARCH_COMPILE_OPTIMIZATIONS
        AND CMAKE_BUILD_TYPE STREQUAL "Release" AND IS_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust/prebuilt/${RUST_PLATFORM})
+      # symbols that are not necessary for linking increase the size notably
+      set(RUST_STRIP_COMMAND "")
+      if(APPLE)
+        set(RUST_STRIP_COMMAND COMMAND ${CMAKE_STRIP} -S -x ${KAHYPAR_MERGED_LIBRARY})
+      elseif(NOT MSVC)
+        set(RUST_STRIP_COMMAND COMMAND ${CMAKE_STRIP} --strip-unneeded ${KAHYPAR_MERGED_LIBRARY})
+      endif()
       add_custom_target(rust-prebuilt
-        # symbols that are not necessary for linking increase the size notably
-        COMMAND ${CMAKE_STRIP} --strip-unneeded ${KAHYPAR_MERGED_LIBRARY}
+        ${RUST_STRIP_COMMAND}
         COMMAND ${CARGO_COMMAND} xtask prebuilt ${RUST_PLATFORM} ${KAHYPAR_MERGED_LIBRARY} ${RUST_DEPENDENCY_DIRS}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust
         COMMENT "Creating prebuilt library for the Rust crate (${RUST_PLATFORM})"
         USES_TERMINAL
         VERBATIM)
       add_dependencies(rust-prebuilt mtkahypar_merged)
+    else()
+      message(STATUS "The target rust-prebuilt is not available with the current configuration (platform: ${RUST_PLATFORM})")
     endif()
   else()
     message(STATUS "The target rust-vendor is not available, it requires -DKAHYPAR_DOWNLOAD_TBB=On and -DKAHYPAR_DISABLE_PARLAY=Off")

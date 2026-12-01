@@ -188,8 +188,6 @@ fn cmake_args() -> Result<Vec<String>> {
     };
 
     let define = |name: &str, value: bool| format!("-D{name}={}", if value { "ON" } else { "OFF" });
-    // avoids symbol clashes if the program also contains another instance of TBB
-    let is_linux = required_env("CARGO_CFG_TARGET_OS")? == "linux";
     let mut args = vec![
         // A debug build would use sanitizers, which is not compatible with the Rust build.
         "-DCMAKE_BUILD_TYPE=Release".into(),
@@ -209,10 +207,8 @@ fn cmake_args() -> Result<Vec<String>> {
         define("KAHYPAR_DISABLE_HWLOC", !cfg!(feature = "hwloc")),
         define("KAHYPAR_DOWNLOAD_TBB", tbb != Tbb::System),
         define("KAHYPAR_STATIC_LINK_TBB", tbb == Tbb::Static),
-        define(
-            "KAHYPAR_HIDE_STATIC_SYMBOLS",
-            tbb == Tbb::Static && is_linux,
-        ),
+        // avoids symbol clashes if the program also contains another instance of TBB
+        define("KAHYPAR_MERGE_STATIC_LIBRARIES", tbb == Tbb::Static),
     ];
     if target_env() == "msvc" {
         // must be the same C runtime that is used by Rust

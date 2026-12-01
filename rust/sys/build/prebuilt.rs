@@ -11,6 +11,16 @@ pub fn link() -> Result<()> {
         );
     }
 
+    let is_msvc = required_env("CARGO_CFG_TARGET_ENV")? == "msvc";
+    let features = std::env::var("CARGO_CFG_TARGET_FEATURE").unwrap_or_default();
+    if is_msvc && features.split(',').any(|feature| feature == "crt-static") {
+        return Err(
+            "the prebuilt library uses the dynamic C runtime, thus it is not compatible with `crt-static`. \
+             Use the feature `source` to build Mt-KaHyPar from source"
+                .into(),
+        );
+    }
+
     let os = required_env("CARGO_CFG_TARGET_OS")?;
     let arch = required_env("CARGO_CFG_TARGET_ARCH")?;
     // set by the build script of the crate mtkahypar-sys-<os>-<arch>
@@ -23,7 +33,11 @@ pub fn link() -> Result<()> {
         )
     })?;
 
-    let library = Path::new(&lib_dir).join("libmtkahypar_merged.a");
+    let library = Path::new(&lib_dir).join(if is_msvc {
+        "mtkahypar_merged.lib"
+    } else {
+        "libmtkahypar_merged.a"
+    });
     if !library.exists() {
         return Err(format!(
             "{} does not exist. When working in the repository, it must be created with the cmake \
