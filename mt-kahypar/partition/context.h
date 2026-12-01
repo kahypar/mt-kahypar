@@ -319,7 +319,7 @@ struct DynamicParameters {
   std::string changes_file = "";
   std::string strategy = "";
   double vcycle_step_size_pct = 0.01;
-  int fm_buffer = 0;
+  int fm_buffer = 100;
   std::string output_file_suffix = "";
   size_t version = 0;
   size_t run = 0;
@@ -338,7 +338,7 @@ struct DynamicParameters {
   // not a parameter
   std::string output_path = "";
   // logging values
-  double logging_step_size_pct = 0.001;
+  double logging_step_size_pct = 0.01;
   size_t stop_vcycle_at_pct = 100;
   size_t move_count = 0;
 
