@@ -9,5 +9,5 @@ default-members = ["sys"]
 version = "@MT_KAHYPAR_RUST_VERSION@"
 edition = "2024"
 rust-version = "1.85"
-license = "MIT"
+license = "MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause"
 repository = "https://github.com/kahypar/mt-kahypar"
