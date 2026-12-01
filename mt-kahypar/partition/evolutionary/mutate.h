@@ -56,6 +56,7 @@ namespace mt_kahypar::mutate {
       mut_context.partition.max_part_weights.clear();
     }
     mut_context.setupPartWeights(hypergraph.totalWeight());
+    mut_context.setupContractionLimit(hypergraph.totalWeight());
     vec<EdgeMetadata> edge_md;
     typename TypeTraits::PartitionedHypergraph partitioned_hypergraph = Multilevel<TypeTraits>::partition(
         hypergraph, std::move(edge_md), mut_context, target_graph);

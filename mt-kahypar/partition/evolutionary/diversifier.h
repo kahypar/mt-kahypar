@@ -20,23 +20,29 @@
 ******************************************************************************/
 #pragma once
 
-// NM: unused file, delete?
+#include <random>
 
-namespace mt_kahypar {
-namespace partition {
-static void diversify(Context& context) {
-  static constexpr bool debug = false;
-  DBG << "diversify";
-  context.coarsening.max_allowed_weight_multiplier = Randomize::instance().getRandomFloat(1.0, 3.25);
-  context.coarsening.contraction_limit_multiplier = Randomize::instance().getRandomInt(100, 160);
+#include "mt-kahypar/macros.h"
+#include "mt-kahypar/partition/context.h"
+#include "mt-kahypar/utils/randomize.h"
 
-  const bool use_lazy_coarsening = Randomize::instance().flipCoin();
+namespace mt_kahypar::evolutionary {
 
-  if (use_lazy_coarsening) {
-    context.coarsening.algorithm = CoarseningAlgorithm::heavy_lazy;
+inline void diversify(Context& context, const int iteration, std::mt19937* rng) {
+  const int interval = context.evolutionary.diversify_interval;
+  if (interval <= 0 || iteration % interval != 0) {
+    return;
+  }
+
+  if (context.partition.deterministic) {
+    ASSERT(rng != nullptr, "Deterministic mode requires the task-local rng");
+    context.coarsening.contraction_limit_multiplier = std::uniform_int_distribution<int>(100, 160)(*rng);
+    context.coarsening.max_allowed_weight_multiplier = std::uniform_real_distribution<double>(1.0, 3.25)(*rng);
   } else {
-    context.coarsening.algorithm = CoarseningAlgorithm::ml_style;
+    utils::Randomize& rand = utils::Randomize::instance();
+    context.coarsening.contraction_limit_multiplier = rand.getRandomInt(100, 160, THREAD_ID);
+    context.coarsening.max_allowed_weight_multiplier = rand.getRandomFloat(1.0, 3.25, THREAD_ID);
   }
 }
-}  // namespace partition
-}  // namespace mt_kahypar
+
+}  // namespace mt_kahypar::evolutionary

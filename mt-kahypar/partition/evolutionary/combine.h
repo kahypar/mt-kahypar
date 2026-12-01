@@ -120,6 +120,7 @@ static constexpr bool debug = true;
       //V-cycle requires a context with initialized part weights
       Context vc_context(context);
       vc_context.setupPartWeights(hypergraph.totalWeight());
+      vc_context.setupContractionLimit(hypergraph.totalWeight());
       vec<EdgeMetadata> edge_md;
       Multilevel<TypeTraits>::evolutionPartitionVCycle(hypergraph, partitioned_hypergraph, std::move(edge_md), vc_context, comm_to_block, target_graph);
     } else {

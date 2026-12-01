@@ -6,6 +6,7 @@
 #include <csignal>
 
 #include "evolutionary/combine.h"
+#include "evolutionary/diversifier.h"
 #include "evolutionary/mutate.h"
 #include "evolutionary/strategy_picker.h"
 #include "mt-kahypar/partition/evolutionary/evo_logs.h"
@@ -624,6 +625,7 @@ namespace mt_kahypar {
                         if (!evo_context.partition.use_individual_part_weights) {
                             evo_context.partition.max_part_weights.clear();
                         }
+                        evolutionary::diversify(evo_context, total_iterations.load(), nullptr);
                         
                         switch (decision) {
                             case EvoDecision::mutation:
@@ -711,6 +713,7 @@ namespace mt_kahypar {
 
                         // Initialize task-local RNG
                         std::mt19937 rng(evo_context.partition.seed);
+                        evolutionary::diversify(evo_context, iteration_id, &rng);
 
                         EvoDecision decision = pick::decideNextMove(evo_context, &rng);
                         Hypergraph hg_copy = hg.copy(parallel_tag_t{});
