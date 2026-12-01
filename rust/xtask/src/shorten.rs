@@ -19,13 +19,22 @@ pub fn shorten(args: Vec<String>) -> Result<()> {
         return Err("expected the library as argument".into());
     };
     let library = Path::new(library);
-    let defined = symbols(library, "--defined-only")?;
-    let undefined = symbols(library, "--undefined-only")?;
+    let external = symbols(library, &["--defined-only", "--extern-only"])?;
+    let all = symbols(library, &["--defined-only"])?;
+    let undefined = symbols(library, &["--undefined-only"])?;
     let fixed = symbols_in_directives(&fs::read(library)?);
 
     let mut names = String::new();
     let mut count = 0;
-    for name in &defined {
+    for name in &all {
+        // The names of local symbols are irrelevant for the linker, except for special names such as sections (.text)
+        // or @feat.00. They are mostly caused by unwind data and include the name of the corresponding function.
+        // If another object file refers to an external symbol with the same name (e.g., of the C runtime), renaming
+        // the local symbol would also affect the reference.
+        let is_long_local = name.len() > 8
+            && !name.starts_with(['.', '@'])
+            && !external.contains(name)
+            && !undefined.contains(name);
         let is_internal =
             name.starts_with('?') || TBB_PREFIXES.iter().any(|prefix| name.starts_with(prefix));
         // if an import symbol is used, the linker derives its name from the name of the symbol
@@ -34,7 +43,11 @@ pub fn shorten(args: Vec<String>) -> Result<()> {
         let is_allocation = ["??2@", "??3@", "??_U@", "??_V@"]
             .iter()
             .any(|prefix| name.starts_with(prefix));
-        if is_internal && !is_imported && !is_allocation && !fixed.contains(name.as_bytes()) {
+        if (is_internal || is_long_local)
+            && !is_imported
+            && !is_allocation
+            && !fixed.contains(name.as_bytes())
+        {
             names.push_str(&format!("{name} {}\n", short_name(count)));
             count += 1;
         }
@@ -56,7 +69,7 @@ pub fn shorten(args: Vec<String>) -> Result<()> {
     let size_after = fs::metadata(library)?.len();
     println!(
         "renamed {count} of {} symbols, size: {} MB -> {} MB",
-        defined.len(),
+        all.len(),
         size_before / 1_000_000,
         size_after / 1_000_000
     );
@@ -75,9 +88,10 @@ fn short_name(mut index: usize) -> String {
     format!("mtk{}", std::str::from_utf8(&suffix).unwrap())
 }
 
-fn symbols(library: &Path, filter: &str) -> Result<BTreeSet<String>> {
+fn symbols(library: &Path, filter: &[&str]) -> Result<BTreeSet<String>> {
     let output = Command::new(llvm_tool("llvm-nm")?)
-        .args(["--extern-only", "--format=just-symbols", filter])
+        .arg("--format=just-symbols")
+        .args(filter)
         .arg(library)
         .output()?;
     if !output.status.success() {
