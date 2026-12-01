@@ -1,0 +1,110 @@
+name: Mt-KaHyPar Rust Crates
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v[0-9]+.*"
+
+permissions:
+  contents: read
+
+jobs:
+  package_crates:
+    name: Package Crates
+
+    runs-on: ubuntu-22.04  # use old ubuntu for better backwards compatibility with system libraries
+    env:
+      CC: gcc-11
+      CXX: g++-11
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get -y update && sudo apt-get -y install gcc-11 g++-11 libclang-dev
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+
+      - name: Build Prebuilt Library
+        run: |
+          cmake -B build --preset=rust-prebuilt
+          cmake --build build -j4 --target rust-prebuilt
+          cmake --build build --target rust-vendor
+
+      - name: Check Bindings and Formatting
+        working-directory: rust
+        run: |
+          cargo xtask check
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Package Crates
+        working-directory: rust
+        run: |
+          # cargo considers the generated files as uncommitted, thus we need to check for other changes manually
+          test -z "$(git status --porcelain)"
+          cargo package --allow-dirty -p mtkahypar-sys -p mtkahypar-sys-linux-x86_64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rust-crates
+          path: rust/target/package/*.crate
+          if-no-files-found: error
+
+
+  test_prebuilt:
+    name: Test Prebuilt (${{ matrix.image }})
+    needs: [package_crates]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "ubuntu:22.04", install: "apt-get -y update && apt-get -y install g++ curl ca-certificates" }
+          - { image: "ubuntu:24.04", install: "apt-get -y update && apt-get -y install g++ curl ca-certificates" }
+          - { image: "debian:12", install: "apt-get -y update && apt-get -y install g++ curl ca-certificates" }
+          - { image: "rockylinux:9", install: "dnf -y install gcc-c++ tar gzip" }
+          - { image: "fedora:latest", install: "dnf -y install gcc-c++ tar gzip" }
+
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rust-crates
+          path: crates
+
+      - name: Install Dependencies
+        run: |
+          ${{ matrix.install }}
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+
+      - name: Test Crates
+        shell: bash
+        run: |
+          . "$HOME/.cargo/env"
+          for crate in crates/*.crate; do tar xzf "$crate" -C crates; done
+          cd crates/mtkahypar-sys-[0-9]*/
+          prebuilt="$(echo "$PWD"/../mtkahypar-sys-linux-x86_64-[0-9]*/)"
+          cargo test --config "patch.crates-io.mtkahypar-sys-linux-x86_64.path='$prebuilt'"
+
+
+  test_source:
+    name: Test Source Build
+    needs: [package_crates]
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rust-crates
+          path: crates
+
+      - name: Test Crate
+        run: |
+          for crate in crates/*.crate; do tar xzf "$crate" -C crates; done
+          cd crates/mtkahypar-sys-[0-9]*/
+          prebuilt="$(echo "$PWD"/../mtkahypar-sys-linux-x86_64-[0-9]*/)"
+          cargo test -j4 --features source --config "patch.crates-io.mtkahypar-sys-linux-x86_64.path='$prebuilt'"

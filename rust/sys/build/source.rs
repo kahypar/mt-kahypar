@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::{Mode, Result, env_var};
+use crate::{Mode, Result, env_var, link_cpp_runtime, required_env};
 
 const ENV_TBB: &str = "MTKAHYPAR_SYS_TBB";
 const ENV_EXTENDED: &str = "MTKAHYPAR_SYS_EXTENDED_INSTRUCTIONS";
@@ -257,15 +257,7 @@ fn link(link_info: &Path) -> Result<()> {
         println!("cargo::metadata=libdir={dir}");
     }
 
-    match required_env("CARGO_CFG_TARGET_OS")?.as_str() {
-        _ if target_env() == "msvc" => {}
-        "macos" | "freebsd" | "openbsd" => println!("cargo::rustc-link-lib=dylib=c++"),
-        _ => {
-            println!("cargo::rustc-link-lib=dylib=stdc++");
-            println!("cargo::rustc-link-lib=dylib=dl");
-        }
-    }
-    Ok(())
+    link_cpp_runtime()
 }
 
 fn add_search_path(dir: Option<&Path>) {
@@ -319,10 +311,6 @@ fn parse_bool(name: &str, value: &str) -> Result<bool> {
 fn path_str(path: &Path) -> Result<&str> {
     path.to_str()
         .ok_or_else(|| format!("{} is not valid unicode", path.display()))
-}
-
-fn required_env(name: &str) -> Result<String> {
-    env::var(name).map_err(|error| format!("could not read {name}: {error}"))
 }
 
 fn target_env() -> String {

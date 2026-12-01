@@ -13,12 +13,14 @@ const USAGE: &str = "Usage: cargo xtask <command>
 Commands:
   bindgen    regenerate sys/src/bindings.rs from include/mtkahypar.h (requires libclang)
   check      verify that sys/src/bindings.rs is up to date
-  vendor     collect all sources in sys/vendor (use the cmake target rust-vendor instead)";
+  vendor     collect all sources in sys/vendor (use the cmake target rust-vendor instead)
+  prebuilt   copy the library to prebuilt/<platform> (use the cmake target rust-prebuilt instead)";
 
 fn main() -> Result<()> {
     match std::env::args().nth(1).as_deref() {
         Some("bindgen") => Ok(fs::write(bindings_path(), generate()?)?),
         Some("check") => check(),
+        Some("prebuilt") => vendor::prebuilt(std::env::args().skip(2).collect()),
         Some("vendor") => vendor::vendor(std::env::args().skip(2).collect()),
         _ => Err(USAGE.into()),
     }

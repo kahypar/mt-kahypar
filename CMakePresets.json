@@ -72,6 +72,21 @@
             }
         },
         {
+            "name": "rust-prebuilt",
+            "displayName": "Portable static library for the Rust crate",
+            "inherits": ["default"],
+            "cacheVariables": {
+                "BUILD_SHARED_LIBS": "OFF",
+                "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
+                "KAHYPAR_ENABLE_ARCH_COMPILE_OPTIMIZATIONS": "OFF",
+                "KAHYPAR_DISABLE_HWLOC": "ON",
+                "KAHYPAR_DOWNLOAD_TBB": "ON",
+                "KAHYPAR_STATIC_LINK_TBB": "ON",
+                "KAHYPAR_HIDE_STATIC_SYMBOLS": "ON",
+                "KAHYPAR_SETUP_RUST": "ON"
+            }
+        },
+        {
             "name": "all",
             "displayName": "All features enabled",
             "inherits": ["python"],

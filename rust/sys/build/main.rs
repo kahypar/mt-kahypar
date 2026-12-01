@@ -1,3 +1,4 @@
+mod prebuilt;
 mod source;
 mod system;
 
@@ -58,16 +59,28 @@ fn run() -> Result<()> {
         source::reject_env_vars(mode)?;
     }
     match mode {
-        Mode::Prebuilt => not_implemented("prebuilt"),
+        Mode::Prebuilt => prebuilt::link(),
         Mode::Source => source::build_and_link(),
         Mode::System => system::link(),
     }
 }
 
-fn not_implemented(mode: &str) -> Result<()> {
-    Err(format!(
-        "the `{mode}` mode is not implemented yet. Enable the feature `source`, or install Mt-KaHyPar and enable the feature `system`"
-    ))
+fn required_env(name: &str) -> Result<String> {
+    env::var(name).map_err(|error| format!("could not read {name}: {error}"))
+}
+
+/// Links the libraries which are necessary in addition to the static library.
+fn link_cpp_runtime() -> Result<()> {
+    let is_msvc = required_env("CARGO_CFG_TARGET_ENV")? == "msvc";
+    match required_env("CARGO_CFG_TARGET_OS")?.as_str() {
+        _ if is_msvc => {}
+        "macos" | "freebsd" | "openbsd" => println!("cargo::rustc-link-lib=dylib=c++"),
+        _ => {
+            println!("cargo::rustc-link-lib=dylib=stdc++");
+            println!("cargo::rustc-link-lib=dylib=dl");
+        }
+    }
+    Ok(())
 }
 
 fn main() {

@@ -19,8 +19,8 @@ default = ["prebuilt"]
 # If multiple modes are enabled, the precedence is system > source > prebuilt.
 # The MTKAHYPAR_SYS_MODE environment variable overrides the features.
 
-# link a prebuilt static library (not implemented yet)
-prebuilt = []
+# link a prebuilt static library
+prebuilt = ["dep:mtkahypar-sys-linux-x86_64"]
 # build Mt-KaHyPar from source
 source = []
 # dynamically link an installed version of Mt-KaHyPar
@@ -36,6 +36,9 @@ tbb-dynamic = ["source"]
 tbb-system = ["source"]
 # use hwloc, which must be installed on the system (improves performance on NUMA machines)
 hwloc = ["source"]
+
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))'.dependencies]
+mtkahypar-sys-linux-x86_64 = { workspace = true, optional = true }
 
 [build-dependencies]
 pkg-config = "0.3"

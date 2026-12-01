@@ -26,6 +26,14 @@ cmake -B build-vendor --preset=default -DKAHYPAR_SETUP_RUST=On -DKAHYPAR_DOWNLOA
 cmake --build build-vendor --target rust-vendor
 ```
 
+The prebuilt library is created via a preset and copied to `prebuilt/<platform>`. For releases, this
+must be executed on an old system, since the library inherits the glibc and libstdc++ requirements:
+
+```sh
+cmake -B build-prebuilt --preset=rust-prebuilt
+cmake --build build-prebuilt --target rust-prebuilt
+```
+
 Cargo considers the vendored files as uncommitted changes, thus `cargo package` and `cargo publish` require
 `--allow-dirty`. Make sure that there are no other uncommitted changes (`rust-vendor` prints a warning in this case).
 

@@ -10,13 +10,25 @@ C enums are represented as integer newtypes, e.g., `mt_kahypar_preset_type_t::DE
 
 | Feature | Linked library |
 |---|---|
-| `prebuilt` (default) | prebuilt static library (*not implemented yet*) |
+| `prebuilt` (default) | prebuilt static library |
 | `source` | static library which is built from source |
 | `system` | dynamically links an installed version of Mt-KaHyPar |
 
 If multiple features are enabled, the precedence is `system` > `source` > `prebuilt`.
 The environment variable `MTKAHYPAR_SYS_MODE` (`prebuilt`, `source` or `system`)
-overrides the features.
+overrides the features. Note that `prebuilt` is only possible if the feature is enabled.
+
+### `prebuilt`
+
+Links a prebuilt static library that is provided by a separate crate, i.e., nothing is downloaded by the build script.
+The library includes TBB (with hidden symbols), does not use hwloc, and requires a CPU with SSE4.2 and `cmpxchg16b`.
+
+| Target | Requirements |
+|---|---|
+| `x86_64-unknown-linux-gnu` | libstdc++ of GCC 11 or newer (e.g., Ubuntu 22.04, Debian 12 or RHEL 9) |
+
+The development files of libstdc++ are required for linking, which are part of the C++ compiler package
+on most distributions (e.g., `g++` or `gcc-c++`).
 
 ### `source`
 

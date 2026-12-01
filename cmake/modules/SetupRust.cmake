@@ -25,14 +25,29 @@ if(CARGO_COMMAND)
     VERBATIM)
   if(KAHYPAR_DOWNLOAD_TBB AND NOT KAHYPAR_DISABLE_PARLAY)
     FetchContent_GetProperties(TBB SOURCE_DIR tbb_SOURCE_DIR)
+    set(RUST_DEPENDENCY_DIRS ${cli11_SOURCE_DIR} ${kahypar-shared-resources_SOURCE_DIR} ${whfc_SOURCE_DIR}
+                             ${parlay_SOURCE_DIR} ${tbb_SOURCE_DIR})
     add_custom_target(rust-vendor
-      COMMAND ${CARGO_COMMAND} xtask vendor
-        "${cli11_SOURCE_DIR}" "${kahypar-shared-resources_SOURCE_DIR}" "${whfc_SOURCE_DIR}"
-        "${parlay_SOURCE_DIR}" "${tbb_SOURCE_DIR}"
+      COMMAND ${CARGO_COMMAND} xtask vendor ${RUST_DEPENDENCY_DIRS}
       WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust
       COMMENT "Collecting sources for the Rust crate"
       USES_TERMINAL
       VERBATIM)
+
+    # custom target for creating the prebuilt library, which must be portable (see the preset rust-prebuilt)
+    string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}" RUST_PLATFORM)
+    if(KAHYPAR_MERGED_LIBRARY AND KAHYPAR_DISABLE_HWLOC AND NOT KAHYPAR_ENABLE_ARCH_COMPILE_OPTIMIZATIONS
+       AND CMAKE_BUILD_TYPE STREQUAL "Release" AND IS_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust/prebuilt/${RUST_PLATFORM})
+      add_custom_target(rust-prebuilt
+        # symbols that are not necessary for linking increase the size notably
+        COMMAND ${CMAKE_STRIP} --strip-unneeded ${KAHYPAR_MERGED_LIBRARY}
+        COMMAND ${CARGO_COMMAND} xtask prebuilt ${RUST_PLATFORM} ${KAHYPAR_MERGED_LIBRARY} ${RUST_DEPENDENCY_DIRS}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust
+        COMMENT "Creating prebuilt library for the Rust crate (${RUST_PLATFORM})"
+        USES_TERMINAL
+        VERBATIM)
+      add_dependencies(rust-prebuilt mtkahypar_merged)
+    endif()
   else()
     message(STATUS "The target rust-vendor is not available, it requires -DKAHYPAR_DOWNLOAD_TBB=On and -DKAHYPAR_DISABLE_PARLAY=Off")
   endif()

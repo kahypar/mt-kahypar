@@ -87,6 +87,61 @@ pub fn vendor(dependency_dirs: Vec<String>) -> Result<()> {
     result
 }
 
+/// Copies the library to the crate of the platform, together with the licenses of everything it contains.
+pub fn prebuilt(args: Vec<String>) -> Result<()> {
+    let [platform, library, dependency_dirs @ ..] = &args[..] else {
+        return Err("expected the platform, the library and the dependencies as arguments".into());
+    };
+    if dependency_dirs.len() != DEPENDENCIES.len() {
+        return Err("expected the source directories of all dependencies as arguments".into());
+    }
+    warn_if_uncommitted()?;
+
+    let target = rust_dir().join("prebuilt").join(platform);
+    let licenses = target.join("licenses");
+    let lib_dir = target.join("lib");
+    for dir in [&licenses, &lib_dir] {
+        if dir.exists() {
+            fs::remove_dir_all(dir)?;
+        }
+        fs::create_dir_all(dir)?;
+    }
+
+    for (dir, (name, _)) in dependency_dirs.iter().zip(DEPENDENCIES) {
+        copy_licenses(Path::new(dir), name, &licenses)?;
+    }
+    // the header contains the license of the third-party code in WHFC
+    fs::copy(
+        Path::new(&dependency_dirs[2]).join("external/dynamic_bitset.hpp"),
+        licenses.join("dynamic_bitset.hpp"),
+    )?;
+    let growt = repo_dir().join("dependencies/growt");
+    copy_licenses(&growt, "growt", &licenses)?;
+    copy_licenses(&growt.join("utils"), "growt-utils", &licenses)?;
+    // last, such that the library only exists if everything was successful
+    let library = Path::new(library);
+    fs::copy(
+        library,
+        lib_dir.join(library.file_name().ok_or("invalid library")?),
+    )?;
+    Ok(())
+}
+
+fn copy_licenses(source: &Path, name: &str, target: &Path) -> Result<()> {
+    let mut found = false;
+    for file in ["LICENSE", "LICENSE.txt", "third-party-programs.txt"] {
+        if source.join(file).exists() {
+            let file_name = format!("{name}-{}.txt", file.trim_end_matches(".txt"));
+            fs::copy(source.join(file), target.join(file_name))?;
+            found = true;
+        }
+    }
+    if !found {
+        return Err(format!("no license found in {}", source.display()).into());
+    }
+    Ok(())
+}
+
 fn copy_all(dependency_dirs: &[String], target: &Path) -> Result<()> {
     copy_tracked(repo_dir(), &SOURCES, target)?;
     for (dir, (name, paths)) in dependency_dirs.iter().zip(DEPENDENCIES) {
