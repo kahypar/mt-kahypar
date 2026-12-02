@@ -470,32 +470,33 @@ namespace mt_kahypar {
 
     shared_memory.static_balancing_work_packages = std::clamp(shared_memory.static_balancing_work_packages, UL(4), UL(256));
 
-    if ( partition.objective == Objective::steiner_tree ) {
+    // check parameters for steiner tree metric
+    if ( partition.objective == Objective::steiner_tree && !target_graph ) {
+      partition.objective = Objective::km1;
+      if (partition.enable_logging) INFO("No target graph provided for steiner tree metric. Switching to km1 metric.");
+    } else if ( partition.objective == Objective::steiner_tree ) {
       if ( partition.preset_type == PresetType::large_k ) {
         // steiner trees scale really badly with k (cubic with no parallelization), so we don't want to support this
         throw UnsupportedOperationException("Large k partitioning is not supported for steiner tree metric.");
       } else if ( partition.k > 64 && partition.instance_type == InstanceType::hypergraph ) {
         // larger k currently don't work correctly due to collisions in the hash table
         throw UnsupportedOperationException("Steiner tree metric on hypergraphs is currently only supported for k <= 64.");
+      } else if (mapping.largest_he_fraction >= 1) {
+        throw InvalidParameterException("mapping-largest-he-fraction must be smaller than 1");
       }
-      if ( !target_graph ) {
-        partition.objective = Objective::km1;
-        if (partition.enable_logging) INFO("No target graph provided for steiner tree metric. Switching to km1 metric.");
-      } else {
-        if ( partition.mode == Mode::deep_multilevel ) {
-          ALGO_SWITCH("Partitioning mode" << partition.mode << "is not supported for steiner tree metric."
+      if ( partition.mode == Mode::deep_multilevel ) {
+        ALGO_SWITCH("Partitioning mode" << partition.mode << "is not supported for steiner tree metric."
+                                        << "Do you want to use the multilevel mode instead (Y/N)?",
+                    "Partitioning mode" << partition.mode
+                                        << "is not supported for steiner tree metric!",
+                    partition.mode, Mode::direct);
+      }
+      if ( initial_partitioning.mode == Mode::deep_multilevel ) {
+        ALGO_SWITCH("Initial partitioning mode" << partition.mode << "is not supported for steiner tree metric."
                                           << "Do you want to use the multilevel mode instead (Y/N)?",
-                      "Partitioning mode" << partition.mode
+                    "Initial partitioning mode" << partition.mode
                                           << "is not supported for steiner tree metric!",
-                      partition.mode, Mode::direct);
-        }
-        if ( initial_partitioning.mode == Mode::deep_multilevel ) {
-          ALGO_SWITCH("Initial partitioning mode" << partition.mode << "is not supported for steiner tree metric."
-                                            << "Do you want to use the multilevel mode instead (Y/N)?",
-                      "Initial partitioning mode" << partition.mode
-                                            << "is not supported for steiner tree metric!",
-                      partition.mode, Mode::direct);
-        }
+                    partition.mode, Mode::direct);
       }
       if (mapping.max_steiner_tree_size < 2) {
         mapping.max_steiner_tree_size = 2;

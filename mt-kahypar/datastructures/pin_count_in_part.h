@@ -251,7 +251,7 @@ class PinCountInPart {
   }
 
   static size_t num_bits_per_element(const HypernodeID max_value) {
-    return std::ceil(std::log2(static_cast<double>(max_value + 1)));
+    return std::max(std::ceil(std::log2(static_cast<double>(max_value + 1))), 1.0);
   }
 
   HyperedgeID _num_hyperedges;

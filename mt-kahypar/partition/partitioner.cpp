@@ -75,7 +75,8 @@ namespace mt_kahypar {
           "most " + STR(max_k) + "nodes!");
       }
 
-      if ( context.mapping.largest_he_fraction > 0.0 ) {
+      if ( context.mapping.largest_he_fraction > 0.0 && hypergraph.initialNumEdges() > 0 ) {
+        ALWAYS_ASSERT(context.mapping.largest_he_fraction < 1);
         // Determine a threshold of what we consider a large hyperedge in
         // the steiner tree gain cache
         vec<HypernodeID> he_sizes(hypergraph.initialNumEdges(), 0);
@@ -327,6 +328,8 @@ namespace mt_kahypar {
       return partitioned_hg;
     }
 
+    hypergraph.reset();  // necessary for n-level
+
     #ifdef KAHYPAR_ENABLE_STEINER_TREE_METRIC
     bool map_partition_to_target_graph_at_the_end = false;
     if ( context.partition.objective == Objective::steiner_tree &&
@@ -411,6 +414,8 @@ namespace mt_kahypar {
     setupContext(hypergraph, context, target_graph);
 
     if (context.partition.k == 1) return;
+
+    hypergraph.reset();  // necessary for n-level
 
     utils::Timer& timer = utils::Utilities::instance().getTimer(context.utility_id);
     timer.start_timer("preprocessing", "Preprocessing");
