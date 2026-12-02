@@ -345,6 +345,21 @@ mt_kahypar_hypergraph_t create_hypergraph_from_adjacency_array(const Context& co
   return create_hypergraph(context, num_vertices, num_hyperedges, edge_vector, hyperedge_weights, vertex_weights);
 }
 
+vec<std::pair<mt_kahypar::HypernodeID, mt_kahypar::HypernodeID>> adjacency_array_to_edge_list(const mt_kahypar_hypernode_id_t num_vertices,
+                                                                                              const mt_kahypar_hyperedge_id_t num_edges,
+                                                                                              const mt_kahypar_hypernode_id_t* edges) {
+  check_overflow<HypernodeID>(num_vertices, "number of vertices");
+  check_overflow<HyperedgeID>(num_edges, "number of edges");
+
+  vec<std::pair<mt_kahypar::HypernodeID, mt_kahypar::HypernodeID>> edge_vector(num_edges);
+  tbb::parallel_for<mt_kahypar::HyperedgeID>(0, num_edges, [&](const mt_kahypar::HyperedgeID& he) {
+    check_overflow<HypernodeID>(edges[2*he], "endpoint of edge");
+    check_overflow<HypernodeID>(edges[2*he + 1], "endpoint of edge");
+    edge_vector[he] = std::make_pair(edges[2*he], edges[2*he + 1]);
+  });
+  return edge_vector;
+}
+
 mt_kahypar_hypergraph_t create_graph(const Context& context,
                                      const mt_kahypar_hypernode_id_t num_vertices,
                                      const mt_kahypar_hyperedge_id_t num_edges,
