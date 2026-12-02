@@ -127,7 +127,7 @@ FileHandle mmap_file(const std::string& filename) {
     }
   #else
     handle.fd = open(filename.c_str(), O_RDONLY);
-    if ( handle.fd < -1 ) {
+    if ( handle.fd < 0 ) {
       throw InvalidInputException("Could not open: " + filename);
     }
     handle.mapped_file = (char*) mmap(0, handle.length, PROT_READ, MAP_PRIVATE, handle.fd, 0);

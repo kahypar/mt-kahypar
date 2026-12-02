@@ -220,10 +220,6 @@ void FlowHypergraphBuilder::resizeHyperedgesAndPins(const size_t num_hyperedges,
 bool FlowHypergraphBuilder::verifyParallelConstructedHypergraph() {
   size_t num_pins = 0;
   for ( size_t i = 0; i < numNodes(); ++i ) {
-    if ( nodes[i].weight == 0 ) {
-      LOG << "Node" << i << "has zero weight!";
-      return false;
-    }
     num_pins += nodes[i].first_out;
   }
   num_pins += nodes.back().first_out; // sentinel

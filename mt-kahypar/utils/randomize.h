@@ -124,6 +124,10 @@ class Randomize {
 
   void setSeed(int seed) {
     const uint32_t num_thread_ids = parallel::max_num_thread_ids();
+    // number of thread IDs might have grown if the thread pool was re-initialized
+    if (num_thread_ids > _rand.size()) {
+      _rand.resize(num_thread_ids);
+    }
     for (uint32_t i = 0; i < num_thread_ids; ++i) {
       _rand[i].setSeed(seed + i);
     }

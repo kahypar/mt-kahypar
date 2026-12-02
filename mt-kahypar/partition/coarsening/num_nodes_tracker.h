@@ -57,7 +57,7 @@ class NumNodesTracker {
   }
 
   void updateCurrentNumNodes() {
-    _current_num_nodes = _initial_num_nodes - std::accumulate(_contracted_nodes.begin(), _contracted_nodes.end(), 0);
+    _current_num_nodes = _initial_num_nodes - std::accumulate(_contracted_nodes.begin(), _contracted_nodes.end(), static_cast<HypernodeID>(0));
     _num_nodes_update_threshold = tbb::enumerable_thread_specific<HypernodeID>(0);
   }
 

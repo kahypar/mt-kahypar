@@ -89,11 +89,14 @@ namespace mt_kahypar {
            metrics::quality(*_uncoarseningData.partitioned_hg, _context),
            V(metrics::quality(*_uncoarseningData.compactified_phg, _context)) <<
            V(metrics::quality(*_uncoarseningData.partitioned_hg, _context)));
-    ASSERT(metrics::imbalance(*_uncoarseningData.compactified_phg, _context) ==
-           metrics::imbalance(*_uncoarseningData.partitioned_hg, _context),
-           V(metrics::imbalance(*_uncoarseningData.compactified_phg, _context)) <<
-           V(metrics::imbalance(*_uncoarseningData.partitioned_hg, _context)));
+    ASSERT(metrics::onlyImbalance(*_uncoarseningData.compactified_phg, _context) ==
+           metrics::onlyImbalance(*_uncoarseningData.partitioned_hg, _context),
+           V(metrics::onlyImbalance(*_uncoarseningData.compactified_phg, _context)) <<
+           V(metrics::onlyImbalance(*_uncoarseningData.partitioned_hg, _context)));
     _timer.stop_timer("initialize_partition");
+
+    // some imbalance constraints (empty blocks) can be different on top level
+    _current_metrics.imbalance = metrics::imbalance(*_uncoarseningData.partitioned_hg, _context);
 
     // Enable progress bar if logging is enabled
     if ( _context.partition.enable_logging && _context.partition.enable_progress_bar && !debug ) {

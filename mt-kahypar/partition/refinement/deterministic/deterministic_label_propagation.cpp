@@ -310,7 +310,7 @@ namespace mt_kahypar {
     };
 
     vec<std::pair<PartitionID, PartitionID>> relevant_block_pairs;
-    vec<size_t> involvements(k, 0);
+    vec<HypernodeWeight> involvements(k, 0);
     for (PartitionID p1 = 0; p1 < k; ++p1) {
       for (PartitionID p2 = p1 + 1; p2 < k; ++p2) {
         if (has_moves(p1, p2) || has_moves(p2, p1)) {
@@ -353,8 +353,8 @@ namespace mt_kahypar {
 
       HypernodeWeight  budget_p1 = context.partition.max_part_weights[p1] - phg.partWeight(p1),
                        budget_p2 = context.partition.max_part_weights[p2] - phg.partWeight(p2);
-      HypernodeWeight  lb_p1 = -(budget_p1 /std::max(size_t(1), involvements[p1])),
-                       ub_p2 = budget_p2 / std::max(size_t(1), involvements[p2]);
+      HypernodeWeight  lb_p1 = -(budget_p1 / std::max(HypernodeWeight(1), involvements[p1])),
+                       ub_p2 = budget_p2 / std::max(HypernodeWeight(1), involvements[p2]);
 
       size_t p1_begin = positions[index(p1, p2)], p1_end = positions[index(p1, p2) + 1],
              p2_begin = positions[index(p2, p1)], p2_end = positions[index(p2, p1) + 1];
