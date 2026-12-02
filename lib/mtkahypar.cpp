@@ -339,15 +339,10 @@ mt_kahypar_hypergraph_t mt_kahypar_create_graph(const mt_kahypar_context_t* cont
                                                 const mt_kahypar_hypernode_weight_t* vertex_weights,
                                                 mt_kahypar_error_t* error) {
   // Transform adjacence array into adjacence list
-  vec<std::pair<mt_kahypar::HypernodeID, mt_kahypar::HypernodeID>> edge_vector(num_edges);
 
   const Context& c = *reinterpret_cast<const Context*>(context);
   try {
-    tbb::parallel_for<mt_kahypar::HyperedgeID>(0, num_edges, [&](const mt_kahypar::HyperedgeID& he) {
-      lib::check_overflow<HypernodeID>(edges[2*he], "endpoint of edge");
-      lib::check_overflow<HypernodeID>(edges[2*he + 1], "endpoint of edge");
-      edge_vector[he] = std::make_pair(edges[2*he], edges[2*he + 1]);
-    });
+    auto edge_vector = lib::adjacency_array_to_edge_list(num_vertices, num_edges, edges);
     return lib::create_graph(c, num_vertices, num_edges, edge_vector, edge_weights, vertex_weights);
   } catch ( std::exception& ex ) {
     *error = to_error(ex);
@@ -362,16 +357,12 @@ mt_kahypar_target_graph_t* mt_kahypar_create_target_graph(const mt_kahypar_conte
                                                           const mt_kahypar_hyperedge_weight_t* edge_weights,
                                                           mt_kahypar_error_t* error) {
   unused(context);
-  // Transform adjacency array into adjacence list
-  vec<std::pair<mt_kahypar::HypernodeID, mt_kahypar::HypernodeID>> edge_vector(num_edges);
-  tbb::parallel_for<mt_kahypar::HyperedgeID>(0, num_edges, [&](const mt_kahypar::HyperedgeID& he) {
-    edge_vector[he] = std::make_pair(edges[2*he], edges[2*he + 1]);
-  });
-
   TargetGraph* target_graph = nullptr;
   try {
+    auto edge_vector = lib::adjacency_array_to_edge_list(num_vertices, num_edges, edges);
     ds::StaticGraph graph = StaticGraphFactory::construct_from_graph_edges(
       num_vertices, num_edges, edge_vector, edge_weights, nullptr, true);
+
     target_graph = new TargetGraph(std::move(graph));
   } catch ( std::exception& ex ) {
     *error = to_error(ex);
