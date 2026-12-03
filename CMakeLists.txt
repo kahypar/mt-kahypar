@@ -453,7 +453,7 @@ message(STATUS "Fetching dependencies...")
 
 # Include header-only dependencies
 FetchContent_Declare(
-    cli11 QUIET EXLUDE_FROM_ALL
+    cli11 QUIET EXCLUDE_FROM_ALL
     GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
     GIT_TAG ${KAHYPAR_CLI11_VERSION}
 )
@@ -461,13 +461,13 @@ FetchContent_MakeAvailable(cli11)
 target_link_libraries(MtKaHyPar-Include INTERFACE CLI11::CLI11)
 
 FetchContent_Populate(
-  kahypar-shared-resources QUIET EXLUDE_FROM_ALL
+  kahypar-shared-resources QUIET EXCLUDE_FROM_ALL
   GIT_REPOSITORY https://github.com/kahypar/kahypar-shared-resources.git
   GIT_TAG        ${KAHYPAR_SHARED_RESOURCES_TAG}
   SOURCE_DIR     external_tools/kahypar-shared-resources
 )
 FetchContent_Populate(
-  WHFC QUIET EXLUDE_FROM_ALL
+  WHFC QUIET EXCLUDE_FROM_ALL
   GIT_REPOSITORY https://github.com/larsgottesbueren/WHFC.git
   GIT_TAG        ${KAHYPAR_WHFC_TAG}
   SOURCE_DIR     external_tools/WHFC
@@ -478,7 +478,7 @@ target_include_directories(MtKaHyPar-Include INTERFACE
 
 if(NOT KAHYPAR_DISABLE_PARLAY)
   FetchContent_Populate(
-    parlay QUIET EXLUDE_FROM_ALL
+    parlay QUIET EXCLUDE_FROM_ALL
     GIT_REPOSITORY https://github.com/cmuparlay/parlaylib.git
     GIT_TAG        ${KAHYPAR_PARLAY_TAG}
     SOURCE_DIR     external_tools/parlay
