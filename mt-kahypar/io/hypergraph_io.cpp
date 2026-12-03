@@ -52,7 +52,7 @@ namespace mt_kahypar::io {
                       const size_t length,
                       bool& has_edge_weights,
                       bool& has_vertex_weights) {
-    if (!is_line_ending(mapped_file, pos)) {
+    if (!is_line_ending(mapped_file, pos, length)) {
       // read the (up to) three 0/1 format digits
       uint32_t format_num = read_number<uint32_t>(mapped_file, pos, current_line, length, "weight type");
       if (format_num >= 100) {
@@ -77,14 +77,14 @@ namespace mt_kahypar::io {
                      bool& has_hyperedge_weights,
                      bool& has_vertex_weights) {
     // Skip comments
-    while ( mapped_file[pos] == '%' ) {
+    while ( pos < length && mapped_file[pos] == '%' ) {
       goto_next_line(mapped_file, pos, current_line, length);
     }
 
     num_hyperedges = read_number<HyperedgeID>(mapped_file, pos, current_line, length, "number of hyperedges");
     num_hypernodes = read_number<HypernodeID>(mapped_file, pos, current_line, length, "number of vertices");
     readFormatInfo(mapped_file, pos, current_line, length, has_hyperedge_weights, has_vertex_weights);
-    do_line_ending(mapped_file, pos, current_line);
+    do_line_ending(mapped_file, pos, current_line, length);
   }
 
   struct HyperedgeRange {
@@ -148,7 +148,7 @@ namespace mt_kahypar::io {
 
       while ( current_hyperedge_id < last_hyperedge_id ) {
         // Skip Comments
-        while ( mapped_file[current_pos] == '%' ) {
+        while ( pos < length && mapped_file[current_pos] == '%' ) {
           goto_next_line(mapped_file, current_pos, current_line, current_end);
         }
         ASSERT(current_pos <= current_end);  // == is possible if last line is not terminated
@@ -160,7 +160,7 @@ namespace mt_kahypar::io {
 
         // Note, a hyperedge line must contain at least one pin
         Hyperedge hyperedge;
-        while ( !is_line_ending(mapped_file, current_pos) ) {
+        while ( !is_line_ending(mapped_file, current_pos, length) ) {
           HypernodeID pin = read_number<HypernodeID>(mapped_file, current_pos, current_line, current_end, "vertex ID");
           if (pin == 0) {
             parsing_exception(current_line, "0 is not a valid vertex ID; the hMETIS file format requires that IDs start at 1");
@@ -170,7 +170,7 @@ namespace mt_kahypar::io {
           }
           hyperedge.push_back(pin - 1);
         }
-        do_line_ending(mapped_file, current_pos, current_line);
+        do_line_ending(mapped_file, current_pos, current_line, length);
         ++current_hyperedge_id;
 
         if (hyperedge.empty()) {
@@ -232,7 +232,7 @@ namespace mt_kahypar::io {
         }
         ASSERT(mapped_file[pos - 1] == '\n');
         hypernodes_weight[hn] = read_number<HypernodeWeight>(mapped_file, pos, current_line, length, "vertex weight");
-        do_line_ending(mapped_file, pos, current_line);
+        do_line_ending(mapped_file, pos, current_line, length);
       }
     }
   }
@@ -276,7 +276,7 @@ namespace mt_kahypar::io {
       has_vertex_weights, hypernodes_weight);
 
     // Check the end of the file
-    while ( handle.mapped_file[pos] == '%' ) {
+    while ( pos < handle.length && handle.mapped_file[pos] == '%' ) {
       goto_next_line(handle.mapped_file, pos, current_line, handle.length);
     }
     if (pos != handle.length) {
@@ -293,14 +293,14 @@ namespace mt_kahypar::io {
                        bool& has_edge_weights,
                        bool& has_vertex_weights) {
     // Skip comments
-    while ( mapped_file[pos] == '%' ) {
+    while ( pos < length && mapped_file[pos] == '%' ) {
       goto_next_line(mapped_file, pos, current_line, length);
     }
 
     num_vertices = read_number<HypernodeID>(mapped_file, pos, current_line, length, "number of nodes");
     num_edges = read_number<HyperedgeID>(mapped_file, pos, current_line, length, "number of edges");
     readFormatInfo(mapped_file, pos, current_line, length, has_edge_weights, has_vertex_weights);
-    do_line_ending(mapped_file, pos, current_line);
+    do_line_ending(mapped_file, pos, current_line, length);
   }
 
   struct VertexRange {
@@ -359,7 +359,7 @@ namespace mt_kahypar::io {
 
       while ( current_vertex_id < last_vertex_id ) {
         // Skip Comments
-        while ( mapped_file[current_pos] == '%' ) {
+        while ( pos < length && mapped_file[current_pos] == '%' ) {
           goto_next_line(mapped_file, current_pos, current_line, current_end);
         }
         ASSERT(current_pos <= current_end);  // == is possible if last line is not terminated
@@ -369,7 +369,7 @@ namespace mt_kahypar::io {
           vertices_weight[current_vertex_id] = read_number<HypernodeWeight>(mapped_file, current_pos, current_line, current_end, "node weight");
         }
 
-        while ( !is_line_ending(mapped_file, current_pos) ) {
+        while ( !is_line_ending(mapped_file, current_pos, length) ) {
           const HypernodeID target = read_number<HypernodeID>(mapped_file, current_pos, current_line, current_end, "node ID");
           if (target == 0) {
             parsing_exception(current_line, "0 is not a valid node ID; the METIS file format requires that IDs start at 1");
@@ -391,7 +391,7 @@ namespace mt_kahypar::io {
             read_number<HyperedgeWeight>(mapped_file, current_pos, current_line, current_end, "edge weight");
           }
         }
-        do_line_ending(mapped_file, current_pos, current_line);
+        do_line_ending(mapped_file, current_pos, current_line, length);
         ++current_vertex_id;
       }
     });
@@ -442,7 +442,7 @@ namespace mt_kahypar::io {
       has_edge_weights, has_vertex_weights, edges, edges_weight, vertices_weight);
 
     // Check the end of the file
-    while ( handle.mapped_file[pos] == '%' ) {
+    while ( pos < handle.length && handle.mapped_file[pos] == '%' ) {
       goto_next_line(handle.mapped_file, pos, current_line, handle.length);
       ++current_line;
     }
