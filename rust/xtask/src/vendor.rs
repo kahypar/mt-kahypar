@@ -1,9 +1,10 @@
 //! Collects the source code of Mt-KaHyPar and its dependencies, such that
 //! the published crate can be built without network access.
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::{Result, repo_dir, rust_dir};
@@ -21,8 +22,8 @@ const SOURCES: [&str; 9] = [
     "tools",
 ];
 
-/// Name and required parts of each dependency. The names must match with sys/build/source.rs
-/// and the order with cmake/modules/SetupRust.cmake.
+/// Name and required parts of each dependency. The names are the ones used by FetchContent, which are passed by
+/// cmake/modules/SetupRust.cmake. They are also used for the directories in sys/vendor/external.
 const DEPENDENCIES: [(&str, &[&str]); 5] = [
     ("cli11", &["LICENSE", "include"]),
     (
@@ -44,7 +45,7 @@ const DEPENDENCIES: [(&str, &[&str]); 5] = [
     ),
     ("parlay", &["LICENSE", "include"]),
     (
-        "tbb",
+        "TBB",
         &[
             "CMakeLists.txt",
             "LICENSE.txt",
@@ -58,10 +59,45 @@ const DEPENDENCIES: [(&str, &[&str]); 5] = [
     ),
 ];
 
-pub fn vendor(dependency_dirs: Vec<String>) -> Result<()> {
-    if dependency_dirs.len() != DEPENDENCIES.len() {
-        return Err("expected the source directories of all dependencies as arguments".into());
+struct Dependency {
+    name: &'static str,
+    sources: &'static [&'static str],
+    dir: PathBuf,
+}
+
+/// Parses the arguments `<name>=<source directory>`, which must contain exactly the dependencies in [`DEPENDENCIES`].
+fn dependencies(args: &[String]) -> Result<Vec<Dependency>> {
+    let mut dirs = HashMap::new();
+    for arg in args {
+        let (name, dir) = arg
+            .split_once('=')
+            .ok_or_else(|| format!("expected <name>=<source directory>, got `{arg}`"))?;
+        dirs.insert(name, dir);
     }
+    let dependencies = DEPENDENCIES
+        .iter()
+        .map(|&(name, sources)| {
+            let dir = dirs
+                .remove(name)
+                .ok_or_else(|| format!("the source directory of {name} is missing"))?;
+            Ok(Dependency {
+                name,
+                sources,
+                dir: PathBuf::from(dir),
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    if let Some(name) = dirs.keys().next() {
+        return Err(format!(
+            "unknown dependency {name}, add it to DEPENDENCIES in xtask/src/vendor.rs"
+        )
+        .into());
+    }
+    Ok(dependencies)
+}
+
+pub fn vendor(args: Vec<String>) -> Result<()> {
+    let dependencies = dependencies(&args)?;
     warn_if_uncommitted()?;
 
     let target = rust_dir().join("sys/vendor");
@@ -69,7 +105,7 @@ pub fn vendor(dependency_dirs: Vec<String>) -> Result<()> {
         fs::remove_dir_all(&target)?;
     }
 
-    let result = copy_all(&dependency_dirs, &target);
+    let result = copy_all(&dependencies, &target);
     if result.is_err() && target.exists() {
         // ensure that incomplete sources can't be published
         fs::remove_dir_all(&target)?;
@@ -79,12 +115,10 @@ pub fn vendor(dependency_dirs: Vec<String>) -> Result<()> {
 
 /// Copies the library to the crate of the platform, together with the licenses of everything it contains.
 pub fn prebuilt(args: Vec<String>) -> Result<()> {
-    let [platform, library, dependency_dirs @ ..] = &args[..] else {
+    let [platform, library, args @ ..] = &args[..] else {
         return Err("expected the platform, the library and the dependencies as arguments".into());
     };
-    if dependency_dirs.len() != DEPENDENCIES.len() {
-        return Err("expected the source directories of all dependencies as arguments".into());
-    }
+    let dependencies = dependencies(args)?;
     warn_if_uncommitted()?;
 
     let target = rust_dir().join("prebuilt").join(platform);
@@ -97,14 +131,16 @@ pub fn prebuilt(args: Vec<String>) -> Result<()> {
         fs::create_dir_all(dir)?;
     }
 
-    for (dir, (name, _)) in dependency_dirs.iter().zip(DEPENDENCIES) {
-        copy_licenses(Path::new(dir), name, &licenses)?;
+    for dependency in &dependencies {
+        copy_licenses(&dependency.dir, dependency.name, &licenses)?;
+        if dependency.name == "WHFC" {
+            // the header contains the license of the third-party code in WHFC
+            fs::copy(
+                dependency.dir.join("external/dynamic_bitset.hpp"),
+                licenses.join("dynamic_bitset.hpp"),
+            )?;
+        }
     }
-    // the header contains the license of the third-party code in WHFC
-    fs::copy(
-        Path::new(&dependency_dirs[2]).join("external/dynamic_bitset.hpp"),
-        licenses.join("dynamic_bitset.hpp"),
-    )?;
     let growt = repo_dir().join("dependencies/growt");
     copy_licenses(&growt, "growt", &licenses)?;
     copy_licenses(&growt.join("utils"), "growt-utils", &licenses)?;
@@ -142,10 +178,11 @@ fn copy_licenses(source: &Path, name: &str, target: &Path) -> Result<()> {
     Ok(())
 }
 
-fn copy_all(dependency_dirs: &[String], target: &Path) -> Result<()> {
+fn copy_all(dependencies: &[Dependency], target: &Path) -> Result<()> {
     copy_tracked(repo_dir(), &SOURCES, target)?;
-    for (dir, (name, paths)) in dependency_dirs.iter().zip(DEPENDENCIES) {
-        copy_tracked(Path::new(dir), paths, &target.join("external").join(name))?;
+    for dependency in dependencies {
+        let destination = target.join("external").join(dependency.name);
+        copy_tracked(&dependency.dir, dependency.sources, &destination)?;
     }
     Ok(())
 }

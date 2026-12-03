@@ -26,9 +26,6 @@ const CMAKE_ENV_VARS: [&str; 11] = [
     "PKG_CONFIG_PATH",
 ];
 
-/// Dependencies which are included in the published crate (see xtask/src/vendor.rs).
-const DEPENDENCIES: [&str; 5] = ["cli11", "kahypar-shared-resources", "WHFC", "parlay", "tbb"];
-
 /// The parts of the source tree which are used by the library.
 const SOURCES: [&str; 6] = [
     "CMakeLists.txt",
@@ -120,17 +117,27 @@ fn find_source_dir() -> Result<PathBuf> {
     Ok(source_dir)
 }
 
-/// Dependencies that are part of the published crate do not need to be downloaded.
+/// Dependencies that are part of the published crate do not need to be downloaded. Their directories are named like
+/// the dependencies in cmake (see xtask/src/vendor.rs).
 fn vendored_dependency_args(source_dir: &Path) -> Result<Vec<String>> {
     let external_dir = source_dir.join("external");
-    let mut args = Vec::new();
-    if external_dir.exists() {
-        args.push("-DFETCHCONTENT_FULLY_DISCONNECTED=ON".into());
-        for name in DEPENDENCIES {
-            let dir = external_dir.join(name);
-            let option = format!("FETCHCONTENT_SOURCE_DIR_{}", name.to_ascii_uppercase());
-            args.push(format!("-D{option}={}", path_str(&dir)?));
-        }
+    if !external_dir.exists() {
+        return Ok(Vec::new());
+    }
+    let error = |error| format!("could not read {}: {error}", external_dir.display());
+    let mut dirs = fs::read_dir(&external_dir)
+        .map_err(error)?
+        .map(|entry| entry.map(|entry| entry.path()).map_err(error))
+        .collect::<Result<Vec<_>>>()?;
+    // otherwise, the arguments might change, which would trigger a fresh configuration
+    dirs.sort();
+
+    let mut args = vec!["-DFETCHCONTENT_FULLY_DISCONNECTED=ON".to_owned()];
+    for dir in dirs {
+        let name = dir.file_name().and_then(|name| name.to_str());
+        let name = name.ok_or_else(|| format!("invalid directory: {}", dir.display()))?;
+        let option = format!("FETCHCONTENT_SOURCE_DIR_{}", name.to_ascii_uppercase());
+        args.push(format!("-D{option}={}", path_str(&dir)?));
     }
     Ok(args)
 }

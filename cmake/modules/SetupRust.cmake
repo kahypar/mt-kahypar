@@ -38,11 +38,14 @@ if(CARGO_COMMAND)
     USES_TERMINAL
     VERBATIM)
   if(KAHYPAR_DOWNLOAD_TBB AND NOT KAHYPAR_DISABLE_PARLAY)
-    FetchContent_GetProperties(TBB SOURCE_DIR tbb_SOURCE_DIR)
-    set(RUST_DEPENDENCY_DIRS ${cli11_SOURCE_DIR} ${kahypar-shared-resources_SOURCE_DIR} ${whfc_SOURCE_DIR}
-                             ${parlay_SOURCE_DIR} ${tbb_SOURCE_DIR})
+    # the dependencies that are part of the published crate, as <name>=<source directory>
+    set(RUST_DEPENDENCIES "")
+    foreach(NAME cli11 kahypar-shared-resources WHFC parlay TBB)
+      FetchContent_GetProperties(${NAME} SOURCE_DIR DEPENDENCY_DIR)
+      list(APPEND RUST_DEPENDENCIES ${NAME}=${DEPENDENCY_DIR})
+    endforeach()
     add_custom_target(rust-vendor
-      COMMAND ${CARGO_COMMAND} xtask vendor ${RUST_DEPENDENCY_DIRS}
+      COMMAND ${CARGO_COMMAND} xtask vendor ${RUST_DEPENDENCIES}
       WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust
       COMMENT "Collecting sources for the Rust crate"
       USES_TERMINAL
@@ -69,7 +72,7 @@ if(CARGO_COMMAND)
         COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/prebuilt
         COMMAND ${CMAKE_COMMAND} -E copy ${KAHYPAR_MERGED_LIBRARY} ${RUST_LIBRARY}
         COMMAND ${RUST_STRIP_COMMAND}
-        COMMAND ${CARGO_COMMAND} xtask prebuilt ${RUST_PLATFORM} ${RUST_LIBRARY} ${RUST_DEPENDENCY_DIRS}
+        COMMAND ${CARGO_COMMAND} xtask prebuilt ${RUST_PLATFORM} ${RUST_LIBRARY} ${RUST_DEPENDENCIES}
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/rust
         COMMENT "Creating prebuilt library for the Rust crate (${RUST_PLATFORM})"
         USES_TERMINAL
