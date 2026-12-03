@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::{Mode, Result, env_var, link_cpp_runtime, required_env};
+use crate::{Mode, Result, env_var, link_system_libraries, required_env};
 
 const ENV_TBB: &str = "MTKAHYPAR_SYS_TBB";
 const ENV_EXTENDED: &str = "MTKAHYPAR_SYS_EXTENDED_INSTRUCTIONS";
@@ -235,6 +235,7 @@ fn link(link_info: &Path) -> Result<()> {
         };
         match kind {
             "SYSTEM_LIBRARY" => println!("cargo::rustc-link-lib=dylib={file}"),
+            "LINK_DIRECTORY" => add_search_path(Some(Path::new(dir))),
             "STATIC_LIBRARY" => {
                 add_search_path(Path::new(file).parent());
                 println!("cargo::rustc-link-lib=static={}", library_name(file)?);
@@ -253,16 +254,16 @@ fn link(link_info: &Path) -> Result<()> {
         println!("cargo::metadata=libdir={dir}");
     }
 
-    link_cpp_runtime()
+    link_system_libraries()
 }
 
 fn add_search_path(dir: Option<&Path>) {
     // Default directories are skipped, since they might contain other versions of unrelated libraries.
     let is_default = |dir: &Path| {
         let dir = dir.to_string_lossy();
-        dir == "/lib"
-            || dir == "/usr/lib"
-            || dir.ends_with("-linux-gnu") && dir.starts_with("/usr/lib/")
+        let dir = dir.strip_prefix("/usr").unwrap_or(&dir);
+        // including the multiarch directories of debian-based systems
+        dir == "/lib" || dir == "/lib64" || dir.starts_with("/lib/") && dir.ends_with("-linux-gnu")
     };
     if let Some(dir) = dir.filter(|dir| !is_default(dir)) {
         println!("cargo::rustc-link-search=native={}", dir.display());

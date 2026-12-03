@@ -52,7 +52,9 @@ The following features configure the build (and enable the `source` mode):
 
 Per default, TBB is built from source and linked statically. If other parts of your program also use TBB,
 dynamic linking avoids that there are multiple instances of the TBB scheduler. On Linux and macOS, the symbols of the static
-TBB library are hidden, such that there are no clashes with other versions of TBB.
+TBB library are hidden, such that there are no clashes with other versions of TBB. On Linux, this requires `objcopy` and
+`ld.bfd` of binutils, otherwise the build fails. In this case, `MTKAHYPAR_SYS_CMAKE_ARGS=-DKAHYPAR_MERGE_STATIC_LIBRARIES=OFF`
+links TBB statically without hiding its symbols.
 
 Additionally, the build is affected by the following environment variables:
 

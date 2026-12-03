@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::{Result, env_var, link_cpp_runtime, required_env};
+use crate::{Result, env_var, link_system_libraries, required_env};
 
 pub fn link() -> Result<()> {
     if !cfg!(feature = "prebuilt") {
@@ -49,5 +49,11 @@ pub fn link() -> Result<()> {
     println!("cargo::rerun-if-changed={}", library.display());
     println!("cargo::rustc-link-search=native={lib_dir}");
     println!("cargo::rustc-link-lib=static=mtkahypar_merged");
-    link_cpp_runtime()
+    // the C++ runtime of the toolchain that is used for building the library
+    match os.as_str() {
+        "linux" => println!("cargo::rustc-link-lib=dylib=stdc++"),
+        "macos" => println!("cargo::rustc-link-lib=dylib=c++"),
+        _ => {}
+    }
+    link_system_libraries()
 }

@@ -69,19 +69,16 @@ fn required_env(name: &str) -> Result<String> {
     env::var(name).map_err(|error| format!("could not read {name}: {error}"))
 }
 
-/// Links the libraries which are necessary in addition to the static library.
-fn link_cpp_runtime() -> Result<()> {
+/// Links the system libraries which are necessary in addition to the static library and the C++ runtime.
+fn link_system_libraries() -> Result<()> {
     let is_msvc = required_env("CARGO_CFG_TARGET_ENV")? == "msvc";
     match required_env("CARGO_CFG_TARGET_OS")?.as_str() {
         _ if is_msvc => {
             println!("cargo::rustc-link-lib=dylib=advapi32");
             println!("cargo::rustc-link-lib=dylib=shell32");
         }
-        "macos" | "freebsd" | "openbsd" => println!("cargo::rustc-link-lib=dylib=c++"),
-        _ => {
-            println!("cargo::rustc-link-lib=dylib=stdc++");
-            println!("cargo::rustc-link-lib=dylib=dl");
-        }
+        "macos" | "freebsd" | "openbsd" => {}
+        _ => println!("cargo::rustc-link-lib=dylib=dl"),
     }
     Ok(())
 }

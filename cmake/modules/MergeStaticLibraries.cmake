@@ -2,7 +2,8 @@
 # and macOS, all symbols except for the C interface are hidden. Otherwise, the symbols (especially of TBB) might clash
 # with other libraries that are part of the same program.
 #
-# Sets KAHYPAR_MERGED_LIBRARY to the path of the library, if this is supported.
+# Sets KAHYPAR_MERGED_LIBRARY to the path of the library. Fails if merging is not supported, except on Windows (where
+# the symbols are not hidden anyway).
 
 unset(KAHYPAR_MERGED_LIBRARY)
 if(BUILD_SHARED_LIBS OR NOT KAHYPAR_DOWNLOAD_TBB OR NOT KAHYPAR_STATIC_LINK_TBB)
@@ -53,8 +54,15 @@ elseif(MERGE_COMMANDS)
     COMMAND ${CMAKE_COMMAND} -E rm -f ${MERGED_LIBRARY}
     COMMAND ${CMAKE_AR} crs ${MERGED_LIBRARY} ${MERGED_OBJECT}
     COMMAND ${CMAKE_COMMAND} -E rm -f ${MERGED_OBJECT})
+elseif(WIN32)
+  # hiding the symbols is not possible anyway (see above), thus the libraries are simply linked separately
+  message(STATUS "Merging the static libraries is not supported with this toolchain, they are linked separately.")
 else()
-  message(WARNING "Merging the static libraries is not supported with this system or toolchain.")
+  # Linking the libraries separately would silently make the symbols of TBB visible.
+  message(FATAL_ERROR "Merging the static libraries, which hides the symbols of TBB, is not supported with this "
+    "system or toolchain. On Linux, it requires objcopy and ld.bfd with support for --force-group-allocation. Use "
+    "-DKAHYPAR_MERGE_STATIC_LIBRARIES=OFF to link the libraries separately, but note that the symbols of TBB might "
+    "then clash with other libraries in the same program.")
 endif()
 
 if(MERGE_COMMANDS)
