@@ -21,7 +21,7 @@ function(copy_dependencies target)
   get_target_property(is_alias ${target} ALIASED_TARGET)
   get_target_property(target_type ${target} TYPE)
   if(WIN32 AND (NOT is_alias) AND
-      (target_type MATCHES "^(EXECUTABLE|(STATIC|SHARED|MODULE)_LIBRARY)$"))
+      (target_type MATCHES "^(EXECUTABLE|(SHARED|MODULE)_LIBRARY)$"))
     # copy (.dll) dependencies to target location
     add_custom_command(TARGET "${target}" POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different
