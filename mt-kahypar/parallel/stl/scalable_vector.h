@@ -39,13 +39,11 @@
 namespace mt_kahypar {
 
 template<typename T>
-using vec = std::vector<T, parallel::scalable_allocator<T> >;  // shorter name
+using vec = std::vector<T, parallel::scalable_thp_allocator<T> >;  // shorter name
 
 namespace parallel {
 template <typename T>
 using scalable_vector = vec<T>;
-template <typename T>
-using scalable_thp_vector = std::vector<T, parallel::scalable_thp_allocator<T>>;
 
 template <typename>
 struct is_scalable_vector : std::false_type {};
@@ -53,7 +51,7 @@ template <typename T>
 struct is_scalable_vector<scalable_vector<T>> : std::true_type {};
 #ifdef KAHYPAR_ENABLE_THP
 template <typename T>
-struct is_scalable_vector<scalable_thp_vector<T>> : std::true_type {};
+struct is_scalable_vector<std::vector<T, parallel::scalable_allocator<T> >> : std::true_type {};
 #endif
 
 template <typename T>
