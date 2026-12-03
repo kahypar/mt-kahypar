@@ -57,7 +57,7 @@ jobs:
         run: |
           flags=""
           if [ "$RUNNER_OS" = "macOS" ]; then flags="-I$(brew --prefix)/include -L$(brew --prefix)/lib"; fi
-          rust/prebuilt/clash_test/run.sh rust/prebuilt/${{ matrix.platform }}/lib/libmtkahypar_merged.a $flags
+          rust/prebuilt/clash_test/run.sh build/prebuilt/libmtkahypar_merged.a $flags
 
       - name: Package Crate
         working-directory: rust

@@ -125,13 +125,8 @@ pub fn prebuilt(args: Vec<String>) -> Result<()> {
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or("invalid library")?;
-    if platform.starts_with("windows") {
-        // otherwise, the crate would exceed the size limit of crates.io
-        compress(library, &lib_dir.join(format!("{name}.xz")))?;
-    } else {
-        fs::copy(library, lib_dir.join(name))?;
-    }
-    Ok(())
+    // the crate for Windows would exceed the size limit of crates.io otherwise, and it saves about 40% for the others
+    compress(library, &lib_dir.join(format!("{name}.xz")))
 }
 
 fn compress(source: &Path, target: &Path) -> Result<()> {

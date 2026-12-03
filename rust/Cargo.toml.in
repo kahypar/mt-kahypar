@@ -25,6 +25,8 @@ repository = "https://github.com/kahypar/mt-kahypar"
 opt-level = 3
 
 [workspace.dependencies]
+# compression of the prebuilt library (the encoder is only used by xtask)
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz"] }
 # the version must be exactly the same as for mtkahypar-sys
 mtkahypar-sys-linux-x86_64 = { path = "prebuilt/linux-x86_64", version = "=@MT_KAHYPAR_RUST_VERSION@" }
 mtkahypar-sys-linux-aarch64 = { path = "prebuilt/linux-aarch64", version = "=@MT_KAHYPAR_RUST_VERSION@" }

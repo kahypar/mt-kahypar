@@ -34,9 +34,9 @@ cmake -B build-prebuilt --preset=rust-prebuilt
 cmake --build build-prebuilt --target rust-prebuilt
 ```
 
-On Windows, all internal symbols are renamed to short names, since the library would be too large otherwise and
-static libraries can't hide their symbols. This requires `rustup component add llvm-tools`. The names that are
-preserved are listed in `build-prebuilt/prebuilt/mtkahypar_merged.kept.txt`. In addition, the library is compressed with xz.
+The library is compressed with xz. On Windows, all internal symbols are additionally renamed to short names, since
+the library would be too large otherwise and static libraries can't hide their symbols. This requires
+`rustup component add llvm-tools`. The names that are preserved are listed in `build-prebuilt/prebuilt/mtkahypar_merged.kept.txt`.
 
 Cargo considers the vendored files as uncommitted changes, thus `cargo package` and `cargo publish` require
 `--allow-dirty`. Make sure that there are no other uncommitted changes (`rust-vendor` prints a warning in this case).
