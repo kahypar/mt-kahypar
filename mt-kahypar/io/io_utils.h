@@ -74,7 +74,7 @@ struct FileHandle {
 };
 #endif
 
-size_t file_size(const std::string& filename) {
+inline size_t file_size(const std::string& filename) {
   struct stat stat_buf;
   const int res = stat( filename.c_str(), &stat_buf);
   if (res < 0) {
@@ -83,7 +83,7 @@ size_t file_size(const std::string& filename) {
   return static_cast<size_t>(stat_buf.st_size);
 }
 
-FileHandle mmap_file(const std::string& filename) {
+inline FileHandle mmap_file(const std::string& filename) {
   FileHandle handle;
   handle.length = file_size(filename);
 
@@ -140,7 +140,7 @@ FileHandle mmap_file(const std::string& filename) {
   return handle;
 }
 
-void munmap_file(FileHandle& handle) {
+inline void munmap_file(FileHandle& handle) {
   #ifdef _WIN32
   UnmapViewOfFile(handle.mapped_file);
   #else
@@ -161,11 +161,11 @@ class ScopedFileUnmapper {
   FileHandle& _handle;
 };
 
-void parsing_exception(const std::string& msg) {
+inline void parsing_exception(const std::string& msg) {
   throw InvalidInputException("input file: " + msg);
 }
 
-void parsing_exception(size_t line, const std::string& msg) {
+inline void parsing_exception(size_t line, const std::string& msg) {
   throw InvalidInputException("input file (line " + STR(line) + "): " + msg);
 }
 
@@ -266,15 +266,15 @@ struct LineRange {
   const size_t first_line_number_in_file;
 };
 
-size_t num_parallel_ranges() {
+inline size_t num_parallel_ranges() {
   return 2 * tbb::this_task_arena::max_concurrency();
 }
 
-vec<LineRange> split_lines(char* mapped_file,
-                           size_t& pos,
-                           size_t& current_line,
-                           const size_t length,
-                           const size_t expected_num_lines) {
+inline vec<LineRange> split_lines(char* mapped_file,
+                                  size_t& pos,
+                                  size_t& current_line,
+                                  const size_t length,
+                                  const size_t expected_num_lines) {
   const size_t initial_pos = pos;
   vec<std::pair<size_t, size_t>> line_positions;
   line_positions.reserve(expected_num_lines + 1);
@@ -329,7 +329,7 @@ vec<LineRange> split_lines(char* mapped_file,
 }
 
 template<typename T>
-size_t copy_to_global_list(const vec<vec<T>>& source, vec<T>& target) {
+inline size_t copy_to_global_list(const vec<vec<T>>& source, vec<T>& target) {
   vec<size_t> prefix_sum;
   prefix_sum.reserve(source.size() + 1);
   prefix_sum.push_back(0);
