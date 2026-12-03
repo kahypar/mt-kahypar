@@ -24,18 +24,7 @@ const SOURCES: [&str; 9] = [
 /// Name and required parts of each dependency. The names must match with sys/build/source.rs
 /// and the order with cmake/modules/SetupRust.cmake.
 const DEPENDENCIES: [(&str, &[&str]); 5] = [
-    (
-        "cli11",
-        &[
-            "CMakeLists.txt",
-            "LICENSE",
-            "cmake",
-            "fuzz/CMakeLists.txt",
-            "include",
-            "src",
-            "single-include/CMakeLists.txt",
-        ],
-    ),
+    ("cli11", &["LICENSE", "include"]),
     (
         "kahypar-shared-resources",
         &["LICENSE", "kahypar-resources"],
