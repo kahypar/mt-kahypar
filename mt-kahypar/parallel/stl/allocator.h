@@ -63,23 +63,6 @@ inline void* mtk_scalable_calloc(size_t nobj, size_t size) {
 inline void mtk_scalable_free(void* ptr) {
   std::free(ptr);
 }
-
-#ifdef KAHYPAR_ENABLE_THP
-inline void *mtk_scalable_malloc_thp(size_t size) {
-  static constexpr size_t kTHPThreshold = 16 * (1 << 20);
-  static constexpr size_t kTHPPageSize = 2 * (1 << 20);
-
-  if (size < kTHPThreshold) {
-    return mtk_scalable_malloc(size);
-  }
-
-  void *ptr = nullptr;
-  posix_memalign(&ptr, kTHPPageSize, size);
-  madvise(ptr, size, MADV_HUGEPAGE);
-
-  return ptr;
-}
-#endif // KAHYPAR_ENABLE_THP
 #else // !NDEBUG
 template <typename T>
 using scalable_allocator = tbb::tbb_allocator<T>;
@@ -95,7 +78,12 @@ inline void* mtk_scalable_calloc(size_t nobj, size_t size) {
 inline void mtk_scalable_free(void* ptr) {
   scalable_free(ptr);
 }
+#endif // !NDEBUG
+
 #ifdef KAHYPAR_ENABLE_THP
+#ifndef NDEBUG
+#error "THP can only be used on release builds"
+#endif
 inline void* mtk_scalable_malloc_thp(size_t size) {
   static constexpr size_t kTHPThreshold = 16 * (1 << 20);
   static constexpr size_t kTHPPageSize = 2 * (1 << 20);
@@ -110,9 +98,7 @@ inline void* mtk_scalable_malloc_thp(size_t size) {
 
   return ptr;
 }
-#endif // KAHYPAR_ENABLE_THP
-#endif // !NDEBUG
-#ifdef KAHYPAR_ENABLE_THP
+
 inline void *mtk_scalable_calloc_thp(size_t nobj, size_t size) {
   const size_t nbytes = nobj * size;
 
@@ -128,17 +114,17 @@ inline void *mtk_scalable_calloc_thp(size_t nobj, size_t size) {
 inline void* mtk_scalable_malloc_thp(size_t size) {
   return mtk_scalable_malloc(size);
 }
+
 inline void* mtk_scalable_calloc_thp(size_t nobj, size_t size) {
   return mtk_scalable_calloc(nobj, size);
 }
 #endif // KAHYPAR_ENABLE_THP
-
 inline void mtk_scalable_free_thp(void *ptr) {
   mtk_scalable_free(ptr);
 }
 
 #ifdef KAHYPAR_ENABLE_THP
-template <typename T, bool zero_initialize = false>
+template <typename T>
 class thp_allocator {
 public:
   using value_type = T;
@@ -158,17 +144,12 @@ public:
       return scalable_allocator<T>{}.allocate(n);
     }
 
-    T *ptr = nullptr;
-    if constexpr (zero_initialize) {
-      ptr = reinterpret_cast<T*>(mtk_scalable_calloc_thp(1, nbytes));
-    } else {
-      ptr = reinterpret_cast<T*>(mtk_scalable_malloc_thp(nbytes));
-    }
+    T *ptr = reinterpret_cast<T *>(mtk_scalable_malloc_thp(nbytes));
     if (nullptr == ptr) {
       throw std::bad_alloc();
     }
 
-    return static_cast<T *>(ptr);
+    return ptr;
   }
 
   void deallocate(T *p, std::size_t n) noexcept {
