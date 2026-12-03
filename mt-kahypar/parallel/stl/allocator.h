@@ -85,7 +85,7 @@ inline void mtk_scalable_free(void* ptr) {
 #error "THP can only be used on release builds"
 #endif
 inline void* mtk_scalable_malloc_thp(size_t size) {
-  static constexpr size_t kTHPThreshold = 16 * (1 << 20);
+  static constexpr size_t kTHPThreshold = 8 * (1 << 20);
   static constexpr size_t kTHPPageSize = 2 * (1 << 20);
 
   if (size < kTHPThreshold) {
@@ -169,7 +169,7 @@ public:
   };
 
 private:
-  static constexpr size_t kTHPThreshold = 16 * (1 << 20);
+  static constexpr size_t kTHPThreshold = 8 * (1 << 20);
 };
 
 template<typename T, typename U>
