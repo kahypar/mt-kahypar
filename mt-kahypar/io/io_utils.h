@@ -170,20 +170,20 @@ inline void parsing_exception(size_t line, const std::string& msg) {
 }
 
 MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE
-bool is_line_ending(char* mapped_file, size_t pos) {
-  return mapped_file[pos] == '\r' || mapped_file[pos] == '\n' || mapped_file[pos] == '\0';
+bool is_line_ending(char* mapped_file, size_t pos, const size_t length) {
+  return pos == length || mapped_file[pos] == '\r' || mapped_file[pos] == '\n';
 }
 
 MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE
-void do_line_ending(char* mapped_file, size_t& pos, size_t& current_line) {
-  if (!is_line_ending(mapped_file, pos)) {
+void do_line_ending(char* mapped_file, size_t& pos, size_t& current_line, const size_t length) {
+  if (!is_line_ending(mapped_file, pos, length)) {
     parsing_exception(current_line, "unexpected content at end of line");
   }
 
-  if (mapped_file[pos] != '\0') {
+  if (pos < length) {
     if (mapped_file[pos] == '\r') {     // windows line ending
       ++pos;
-      if (mapped_file[pos] != '\n') {
+      if (pos == length || mapped_file[pos] != '\n') {
         parsing_exception(current_line, "invalid symbol (carriage return without newline)");
       }
     }
@@ -196,9 +196,9 @@ MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE
 void goto_next_line(char* mapped_file, size_t& pos, size_t& current_line, const size_t length) {
   unused(length);
   for ( ; ; ++pos ) {
-    ASSERT(pos < length || mapped_file[pos] == '\0');
-    if ( is_line_ending(mapped_file, pos) ) {
-      do_line_ending(mapped_file, pos, current_line);
+    ASSERT(pos <= length);
+    if ( is_line_ending(mapped_file, pos, length) ) {
+      do_line_ending(mapped_file, pos, current_line, length);
       break;
     }
   }
@@ -210,7 +210,7 @@ void goto_next_line_unchecked(char* mapped_file, size_t& pos, size_t& current_li
   size_t offset = sv.find('\n');  // compiles to memchr
 
   if (offset != std::string_view::npos) {
-    ASSERT(is_line_ending(mapped_file, pos + offset));
+    ASSERT(is_line_ending(mapped_file, pos + offset, length));
     pos += (offset + 1);
     ++current_line;
   } else {
@@ -221,17 +221,17 @@ void goto_next_line_unchecked(char* mapped_file, size_t& pos, size_t& current_li
 template<typename ResultType>
 MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE
 ResultType read_number(char* mapped_file, size_t& pos, const size_t current_line, const size_t length, const char* expected_type) {
-  while ( mapped_file[pos] == ' ' ) {
+  while ( pos < length && mapped_file[pos] == ' ' ) {
     ++pos;
   }
-  if ( is_line_ending(mapped_file, pos) ) {
+  if ( is_line_ending(mapped_file, pos, length) ) {
     parsing_exception(current_line, std::string("expected to find ") + expected_type + ", but line already ends");
   }
 
   ResultType number = 0;
   for ( ; pos < length; ++pos ) {
-    if ( mapped_file[pos] == ' ' || is_line_ending(mapped_file, pos) ) {
-      while ( mapped_file[pos] == ' ' ) {
+    if ( is_line_ending(mapped_file, pos, length) || mapped_file[pos] == ' ' ) {
+      while ( pos < length && mapped_file[pos] == ' ' ) {
         ++pos;
       }
       break;
@@ -244,7 +244,7 @@ ResultType read_number(char* mapped_file, size_t& pos, const size_t current_line
     if (number > (std::numeric_limits<ResultType>::max() - digit) / 10) {
       // if the number would overflow, read the whole number and return a nice error message
       std::string number_as_string = STR(number);
-      for ( ; mapped_file[pos] != ' ' && !is_line_ending(mapped_file, pos); ++pos ) {
+      for ( ; !is_line_ending(mapped_file, pos, length) && mapped_file[pos] != ' '; ++pos ) {
         number_as_string += mapped_file[pos];
       }
       std::string msg = std::string("number overflows input range for ") + expected_type + ": " + number_as_string;
@@ -283,7 +283,7 @@ inline vec<LineRange> split_lines(char* mapped_file,
   line_positions.emplace_back(pos, current_line);
   while ( true ) {
     // skip comments
-    while ( mapped_file[pos] == '%' && pos < length ) {
+    while ( pos < length && mapped_file[pos] == '%' ) {
       goto_next_line_unchecked(mapped_file, pos, current_line, length);
     }
 
