@@ -451,39 +451,47 @@ set(KAHYPAR_PYBIND11_VERSION     v3.0.4)
 
 message(STATUS "Fetching dependencies...")
 
-# Include header-only dependencies
+# For the following dependencies we only need the headers. Therefore, we use a non-existing SOURCE_SUBDIR so that
+# their CMakeLists.txt is not included. Note that (in contrast to FetchContent_Populate) this allows to use already
+# available sources via -DFETCHCONTENT_SOURCE_DIR_<NAME>.
 FetchContent_Declare(
-    cli11 QUIET EXCLUDE_FROM_ALL
-    GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
-    GIT_TAG ${KAHYPAR_CLI11_VERSION}
+  cli11
+  GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
+  GIT_TAG        ${KAHYPAR_CLI11_VERSION}
+  SOURCE_SUBDIR  do-not-include
 )
-FetchContent_MakeAvailable(cli11)
-target_link_libraries(MtKaHyPar-Include INTERFACE CLI11::CLI11)
-
-FetchContent_Populate(
-  kahypar-shared-resources QUIET EXCLUDE_FROM_ALL
+FetchContent_Declare(
+  kahypar-shared-resources
   GIT_REPOSITORY https://github.com/kahypar/kahypar-shared-resources.git
   GIT_TAG        ${KAHYPAR_SHARED_RESOURCES_TAG}
-  SOURCE_DIR     external_tools/kahypar-shared-resources
+  SOURCE_DIR     ${CMAKE_CURRENT_BINARY_DIR}/external_tools/kahypar-shared-resources
+  SOURCE_SUBDIR  do-not-include
 )
-FetchContent_Populate(
-  WHFC QUIET EXCLUDE_FROM_ALL
+FetchContent_Declare(
+  WHFC
   GIT_REPOSITORY https://github.com/larsgottesbueren/WHFC.git
   GIT_TAG        ${KAHYPAR_WHFC_TAG}
-  SOURCE_DIR     external_tools/WHFC
+  SOURCE_DIR     ${CMAKE_CURRENT_BINARY_DIR}/external_tools/WHFC
+  SOURCE_SUBDIR  do-not-include
 )
+FetchContent_MakeAvailable(cli11 kahypar-shared-resources WHFC)
+# includes of WHFC have the form "WHFC/...", thus the directory must be named WHFC
+cmake_path(GET whfc_SOURCE_DIR PARENT_PATH KAHYPAR_WHFC_PARENT_DIR)
 target_include_directories(MtKaHyPar-Include INTERFACE
-                           ${CMAKE_CURRENT_BINARY_DIR}/external_tools/kahypar-shared-resources
-                           ${CMAKE_CURRENT_BINARY_DIR}/external_tools)
+                           ${kahypar-shared-resources_SOURCE_DIR}
+                           ${KAHYPAR_WHFC_PARENT_DIR})
+target_include_directories(MtKaHyPar-Include SYSTEM INTERFACE ${cli11_SOURCE_DIR}/include)
 
 if(NOT KAHYPAR_DISABLE_PARLAY)
-  FetchContent_Populate(
-    parlay QUIET EXCLUDE_FROM_ALL
+  FetchContent_Declare(
+    parlay
     GIT_REPOSITORY https://github.com/cmuparlay/parlaylib.git
     GIT_TAG        ${KAHYPAR_PARLAY_TAG}
-    SOURCE_DIR     external_tools/parlay
+    SOURCE_DIR     ${CMAKE_CURRENT_BINARY_DIR}/external_tools/parlay
+    SOURCE_SUBDIR  do-not-include
   )
-  target_include_directories(MtKaHyPar-Include INTERFACE ${CMAKE_CURRENT_BINARY_DIR}/external_tools/parlay/include)
+  FetchContent_MakeAvailable(parlay)
+  target_include_directories(MtKaHyPar-Include INTERFACE ${parlay_SOURCE_DIR}/include)
   target_compile_options(MtKaHyPar-BuildFlags INTERFACE -DPARLAY_TBB)
 endif()
 
