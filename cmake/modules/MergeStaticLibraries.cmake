@@ -42,8 +42,7 @@ endif()
 
 if(MSVC AND CMAKE_AR)
   # The TBB headers would add a dependency on tbb12.lib, which does not exist for the user of the merged library.
-  target_compile_definitions(MtKaHyPar-BuildFlags INTERFACE
-    __TBB_NO_IMPLICIT_LINKAGE=1 __TBBMALLOC_NO_IMPLICIT_LINKAGE=1)
+  target_compile_definitions(MtKaHyPar-BuildFlags INTERFACE __TBB_NO_IMPLICIT_LINKAGE=1)
   # Do not emit unreferenced inline functions, which more than halves the size of the library.
   target_compile_options(MtKaHyPar-BuildFlags INTERFACE /Zc:inline)
   set(MERGED_LIBRARY "${CMAKE_CURRENT_BINARY_DIR}/lib/mtkahypar_merged.lib")
