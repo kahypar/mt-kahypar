@@ -14,7 +14,9 @@
 #define ALIGNED_ALLOCATOR_H
 
 #include <algorithm>
+#ifdef _WIN32
 #include <malloc.h>
+#endif
 #include <stdlib.h>
 
 namespace growt
@@ -63,7 +65,9 @@ class GenericAlignedAllocator
 #ifdef _WIN32
         return static_cast<pointer>(_aligned_malloc(n * sizeof(T), A));
 #else
-        return static_cast<pointer>(memalign(A, n * sizeof(T)));
+        void* result = nullptr;
+        if (posix_memalign(&result, A, n * sizeof(T)) != 0) return nullptr;
+        return static_cast<pointer>(result);
 #endif
     }
 
