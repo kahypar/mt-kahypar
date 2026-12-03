@@ -24,7 +24,7 @@ endif()
 if(NOT KAHYPAR_DISABLE_HWLOC)
   string(APPEND LINK_INFO "SYSTEM_LIBRARY|hwloc|\n")
 endif()
-if(KAHYPAR_USE_GROWT AND NOT MSVC AND NOT KAHYPAR_HAS_MCX16)
+if(KAHYPAR_REQUIRES_LIBATOMIC)
   string(APPEND LINK_INFO "SYSTEM_LIBRARY|atomic|\n")
 endif()
 # The C++ runtime (e.g., stdc++ or c++), since rustc links via the C compiler. Like cmake does for mixed languages, these
