@@ -30,6 +30,7 @@
 #include <atomic>
 #include <mutex>
 #include <queue>
+#include <span>
 
 #include <tbb/parallel_for.h>
 
@@ -775,8 +776,8 @@ class DynamicHypergraph {
 
   // ####################### Contract / Uncontract #######################
 
-  DynamicHypergraph contract(parallel::scalable_vector<HypernodeID>&, bool deterministic = false) {
-    unused(deterministic);
+  DynamicHypergraph contract([[maybe_unused]] std::span<HypernodeID> communities,
+                             [[maybe_unused]] bool deterministic) {
     throw UnsupportedOperationException(
       "contract(c, id) is not supported in dynamic hypergraph");
     return DynamicHypergraph();
@@ -934,7 +935,7 @@ class DynamicHypergraph {
   // ####################### Initialization / Reset Functions #######################
 
   // ! Reset internal community information
-  void setCommunityIDs(const parallel::scalable_vector<PartitionID>& community_ids) {
+  void setCommunityIDs(const ds::Clustering& community_ids) {
     ASSERT(community_ids.size() == UI64(_num_hypernodes));
     doParallelForAllNodes([&](const HypernodeID& hn) {
       hypernode(hn).setCommunityID(community_ids[hn]);
