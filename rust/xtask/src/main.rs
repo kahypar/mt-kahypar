@@ -14,7 +14,7 @@ const USAGE: &str = "Usage: cargo xtask <command>
 Commands:
   bindgen    regenerate sys/src/bindings.rs from include/mtkahypar.h (requires libclang)
   check      verify that sys/src/bindings.rs is up to date
-  shorten    replace long symbol names of a static library (only for Windows)
+  shorten    rename the internal symbols of a static library to short names (only for Windows)
   vendor     collect all sources in sys/vendor (use the cmake target rust-vendor instead)
   prebuilt   copy the library to prebuilt/<platform> (use the cmake target rust-prebuilt instead)";
 
