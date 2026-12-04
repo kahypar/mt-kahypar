@@ -207,11 +207,12 @@ private:
     HypernodeWeight best_to_weight = from_weight - wu;
     for ( const PartitionID& i : gain_cache.adjacentBlocks(u) ) {
       if (i != from) {
+        const HyperedgeWeight benefit = gain_cache.benefitTerm(u, i);
+        if (benefit < to_benefit || (GainCache::may_skip_non_positive_targets && benefit <= 0)) continue;
         const HypernodeWeight to_weight = phg.partWeight(i);
-        const HyperedgeWeight penalty = gain_cache.benefitTerm(u, i);
-        if ( ( penalty > to_benefit || ( penalty == to_benefit && to_weight < best_to_weight ) ) &&
-             (ignore_balance || to_weight + wu <= context.partition.max_part_weights[i]) ) {
-          to_benefit = penalty;
+        if ( ( benefit > to_benefit || to_weight < best_to_weight ) &&
+              (ignore_balance || to_weight + wu <= context.partition.max_part_weights[i]) ) {
+          to_benefit = benefit;
           to = i;
           best_to_weight = to_weight;
         }
@@ -237,10 +238,11 @@ private:
     HypernodeWeight best_to_weight = from_weight - wu;
     for (PartitionID i : parts) {
       if (i != from && i != kInvalidPartition) {
+        const HyperedgeWeight benefit = gain_cache.benefitTerm(u, i);
+        if (benefit < to_benefit) continue;
         const HypernodeWeight to_weight = phg.partWeight(i);
-        const HyperedgeWeight penalty = gain_cache.benefitTerm(u, i);
-        if ( ( penalty > to_benefit || (penalty == to_benefit && to_weight < best_to_weight) ) ) {
-          to_benefit = penalty;
+        if ( ( benefit > to_benefit || to_weight < best_to_weight ) ) {
+          to_benefit = benefit;
           to = i;
           best_to_weight = to_weight;
         }
