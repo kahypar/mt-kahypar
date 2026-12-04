@@ -176,7 +176,7 @@ class SparseMapBase {
   }
 
   size_t _size;
-  parallel::tbb_unique_ptr<size_t> _data;
+  parallel::scalable_unique_ptr<size_t> _data;
   size_t* _sparse;
   MapElement* _dense;
 };
@@ -419,11 +419,7 @@ class FixedSizeSparseMap {
     if ( _data == nullptr ) {
       _map_size = align_to_next_power_of_two(size);
       const size_t nbytes = _map_size * sizeof(MapElement) + _map_size * sizeof(SparseElement);
-      if constexpr (hugepages) {
-        _data = parallel::make_unique_thp<uint8_t>(nbytes);
-      } else {
-        _data = std::make_unique<uint8_t[]>(nbytes);
-      }
+      _data = parallel::make_unique<uint8_t>(nbytes);
       _size = 0;
       _timestamp = 1;
       _sparse = reinterpret_cast<SparseElement*>(_data.get());
@@ -439,10 +435,7 @@ class FixedSizeSparseMap {
 
   size_t _map_size;
   const Value _initial_value;
-  using MemoryType =
-      std::conditional_t<hugepages, parallel::tbb_unique_ptr_thp<uint8_t>,
-                         std::unique_ptr<uint8_t[]>>;
-  MemoryType _data;
+  parallel::scalable_unique_ptr<uint8_t> _data;
 
   size_t _size;
   size_t _timestamp;

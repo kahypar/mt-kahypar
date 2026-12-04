@@ -227,13 +227,13 @@ class ParallelConstruction {
   FlowHypergraphBuilder& _flow_hg;
   whfc::HyperFlowCutter<whfc::ParallelPushRelabel>& _hfc;
 
-  ds::ConcurrentFlatMap<HypernodeID, whfc::Node, true> _node_to_whfc;
+  ds::ConcurrentFlatMap<HypernodeID, whfc::Node> _node_to_whfc;
   ds::ThreadSafeFastResetFlagArray<> _visited_hns;
   tbb::enumerable_thread_specific<vec<whfc::Node>> _tmp_pins;
   tbb::concurrent_vector<TmpHyperedge> _cut_hes;
 
   ds::ConcurrentBucketMap<TmpPin> _pins;
-  ds::ConcurrentFlatMap<HyperedgeID, HyperedgeID, true> _he_to_whfc;
+  ds::ConcurrentFlatMap<HyperedgeID, HyperedgeID> _he_to_whfc;
 
   DynamicIdenticalNetDetection _identical_nets;
 

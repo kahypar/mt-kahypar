@@ -67,7 +67,7 @@ class DeterministicMultilevelCoarsener :  public ICoarsener,
 
   using Hypergraph = typename TypeTraits::Hypergraph;
   using PartitionedHypergraph = typename TypeTraits::PartitionedHypergraph;
-  using CacheEfficientRatingMap = ds::FixedSizeSparseMap<HypernodeID, double, true>;
+  using CacheEfficientRatingMap = ds::FixedSizeSparseMap<HypernodeID, double>;
   using LargeRatingMap = ds::SparseMap<HypernodeID, double>;
 
 public:
