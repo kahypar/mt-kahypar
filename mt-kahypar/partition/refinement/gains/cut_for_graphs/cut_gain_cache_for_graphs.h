@@ -63,6 +63,7 @@ class GraphCutGainCache {
   static constexpr GainPolicy TYPE = GainPolicy::cut_for_graphs;
   static constexpr bool requires_notification_before_update = false;
   static constexpr bool initializes_gain_cache_entry_after_batch_uncontractions = false;
+  static constexpr bool may_skip_non_positive_targets = true;
   static constexpr bool invalidates_entries = false;
 
   using AdjacentBlocksIterator = IntegerIterator<PartitionID>;
@@ -307,6 +308,7 @@ class DeltaGraphCutGainCache {
 
  public:
   static constexpr bool requires_connectivity_set = false;
+  static constexpr bool may_skip_non_positive_targets = GraphCutGainCache::may_skip_non_positive_targets;
 
   DeltaGraphCutGainCache(const GraphCutGainCache& gain_cache) :
     _gain_cache(gain_cache),

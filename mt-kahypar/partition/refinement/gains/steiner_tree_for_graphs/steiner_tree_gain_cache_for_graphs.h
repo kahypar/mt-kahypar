@@ -104,6 +104,7 @@ class GraphSteinerTreeGainCache {
   static constexpr GainPolicy TYPE = GainPolicy::steiner_tree_for_graphs;
   static constexpr bool requires_notification_before_update = true;
   static constexpr bool initializes_gain_cache_entry_after_batch_uncontractions = true;
+  static constexpr bool may_skip_non_positive_targets = false;
   static constexpr bool invalidates_entries = false;
 
   GraphSteinerTreeGainCache() :
@@ -424,6 +425,7 @@ class GraphDeltaSteinerTreeGainCache {
 
  public:
   static constexpr bool requires_connectivity_set = true;
+  static constexpr bool may_skip_non_positive_targets = GraphSteinerTreeGainCache::may_skip_non_positive_targets;
 
   GraphDeltaSteinerTreeGainCache(const GraphSteinerTreeGainCache& gain_cache) :
     _gain_cache(gain_cache),

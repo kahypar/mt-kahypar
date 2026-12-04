@@ -243,9 +243,10 @@ private:
     HypernodeWeight best_to_weight = from_weight - wu;
     for ( const PartitionID& i : gain_cache.adjacentBlocks(u) ) {
       if (i != from) {
+        HyperedgeWeight benefit = gain_cache.benefitTerm(u, i);
+        if (benefit < to_benefit || (GainCache::may_skip_non_positive_targets && benefit <= 0)) continue;
         const HypernodeWeight to_weight = phg.partWeight(i);
         const HypernodeWeight max_weight = context.partition.max_part_weights[i];
-        HyperedgeWeight benefit = gain_cache.benefitTerm(u, i);
         if (upperBound >= 1 && to_weight + wu > upperBound * max_weight) {
           continue;
         } else if (to_weight + wu > max_weight && benefit <= to_benefit) {

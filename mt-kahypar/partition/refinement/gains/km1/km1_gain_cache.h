@@ -74,6 +74,7 @@ class Km1GainCache {
   static constexpr GainPolicy TYPE = GainPolicy::km1;
   static constexpr bool requires_notification_before_update = false;
   static constexpr bool initializes_gain_cache_entry_after_batch_uncontractions = false;
+  static constexpr bool may_skip_non_positive_targets = true;
   static constexpr bool invalidates_entries = true;
 
   Km1GainCache() :
@@ -345,6 +346,7 @@ class DeltaKm1GainCache {
 
  public:
   static constexpr bool requires_connectivity_set = false;
+  static constexpr bool may_skip_non_positive_targets = Km1GainCache::may_skip_non_positive_targets;
 
   DeltaKm1GainCache(const Km1GainCache& gain_cache) :
     _gain_cache(gain_cache),

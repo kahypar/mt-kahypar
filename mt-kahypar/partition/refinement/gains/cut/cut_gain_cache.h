@@ -66,6 +66,7 @@ class CutGainCache {
   static constexpr GainPolicy TYPE = GainPolicy::cut;
   static constexpr bool requires_notification_before_update = false;
   static constexpr bool initializes_gain_cache_entry_after_batch_uncontractions = false;
+  static constexpr bool may_skip_non_positive_targets = true;
   static constexpr bool invalidates_entries = true;
 
   CutGainCache() :
@@ -342,6 +343,7 @@ class DeltaCutGainCache {
 
  public:
   static constexpr bool requires_connectivity_set = false;
+  static constexpr bool may_skip_non_positive_targets = CutGainCache::may_skip_non_positive_targets;
 
   DeltaCutGainCache(const CutGainCache& gain_cache) :
     _gain_cache(gain_cache),

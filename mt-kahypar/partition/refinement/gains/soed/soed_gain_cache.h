@@ -75,6 +75,7 @@ class SoedGainCache {
   static constexpr GainPolicy TYPE = GainPolicy::soed;
   static constexpr bool requires_notification_before_update = false;
   static constexpr bool initializes_gain_cache_entry_after_batch_uncontractions = false;
+  static constexpr bool may_skip_non_positive_targets = true;
   static constexpr bool invalidates_entries = true;
 
   SoedGainCache() :
@@ -352,6 +353,7 @@ class DeltaSoedGainCache {
 
  public:
   static constexpr bool requires_connectivity_set = false;
+  static constexpr bool may_skip_non_positive_targets = SoedGainCache::may_skip_non_positive_targets;
 
   DeltaSoedGainCache(const SoedGainCache& gain_cache) :
     _gain_cache(gain_cache),
