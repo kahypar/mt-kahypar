@@ -84,7 +84,8 @@ class LocalUnconstrainedStrategy {
     auto [target, gain] = computeBestTargetBlock(phg, gain_cache, v, pv);
     ASSERT(target < context.partition.k);
     sharedData.targetPart[v] = target;
-    vertexPQs[pv].insert(v, gain);  // blockPQ updates are done later, collectively.
+    vertexPQs[pv].insert(v, gain);
+    if (!blockPQ.contains(pv) || gain > blockPQ.keyOf(pv)) blockPQ.insertOrAdjustKey(pv, gain);
   }
 
   template<typename PartitionedHypergraph, typename GainCache>
@@ -112,6 +113,7 @@ class LocalUnconstrainedStrategy {
 
     sharedData.targetPart[v] = newTarget;
     vertexPQs[pv].adjustKey(v, gain);
+    if (vertexPQs[pv].topKey() != blockPQ.keyOf(pv)) blockPQ.adjustKey(pv, vertexPQs[pv].topKey());
   }
 
   template<typename PartitionedHypergraph, typename GainCache>
@@ -119,8 +121,6 @@ class LocalUnconstrainedStrategy {
   bool findNextMove(const PartitionedHypergraph& phg,
                     const GainCache& gain_cache,
                     Move& m) {
-    updatePQs();
-
     if (blockPQ.empty()) {
       return false;
     }
@@ -152,7 +152,12 @@ class LocalUnconstrainedStrategy {
       if (apply_move) {
         m.node = u; m.to = to; m.from = from;
         m.gain = gain;
-        vertexPQs[from].deleteTop();  // blockPQ updates are done later, collectively.
+        vertexPQs[from].deleteTop();
+        if (vertexPQs[from].empty()) {
+          blockPQ.remove(from);
+        } else if (vertexPQs[from].topKey() != estimated_gain) {
+          blockPQ.adjustKey(from, vertexPQs[from].topKey());
+        }
         return true;
       } else {
         vertexPQs[from].adjustKey(u, gain);
@@ -225,17 +230,6 @@ class LocalUnconstrainedStrategy {
   }
 
 private:
-  MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE
-  void updatePQs() {
-    for (PartitionID i = 0; i < context.partition.k; ++i) {
-      if (!vertexPQs[i].empty()) {
-        blockPQ.insertOrAdjustKey(i, vertexPQs[i].topKey());
-      } else if (blockPQ.contains(i)) {
-        blockPQ.remove(i);
-      }
-    }
-  }
-
   template<typename PartitionedHypergraph, typename GainCache>
   MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE
   std::pair<PartitionID, HyperedgeWeight> computeBestTargetBlock(const PartitionedHypergraph& phg,
