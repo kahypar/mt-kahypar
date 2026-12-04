@@ -27,7 +27,6 @@
 
 #pragma once
 
-#include <type_traits>
 #include <vector>
 
 #include <tbb/parallel_for.h>
@@ -45,36 +44,21 @@ namespace parallel {
 template <typename T>
 using scalable_vector = vec<T>;
 
-template <typename>
-struct is_scalable_vector : std::false_type {};
-template <typename T>
-struct is_scalable_vector<scalable_vector<T>> : std::true_type {};
-#ifdef KAHYPAR_ENABLE_THP
-template <typename T>
-struct is_scalable_vector<std::vector<T, parallel::scalable_allocator<T> >> : std::true_type {};
-#endif
-
-template <typename T>
-concept ScalableVector = is_scalable_vector<std::remove_cvref_t<T>>::value;
-
-template <typename T>
-concept NestedScalableVector = ScalableVector<T> && ScalableVector<typename T::value_type>;
-
-template<ScalableVector T>
-static inline void free(T& vec) {
-  T tmp_vec;
-  vec = std::move(tmp_vec);
+template<typename T>
+static inline void free(vec<T>& v) {
+  vec<T> tmp_vec;
+  v = std::move(tmp_vec);
 }
 
-template<NestedScalableVector T>
-MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE static void parallel_free(T& vec) {
+template<typename T>
+MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE static void parallel_free(vec<vec<T>>& vec) {
   tbb::parallel_for(UL(0), vec.size(), [&](const size_t i) {
     free(vec[i]);
   });
 }
 
-template<ScalableVector... ScalableVectors>
-MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE static void parallel_free(ScalableVectors&... vecs) {
+template<typename... Ts>
+MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE static void parallel_free(vec<Ts>&... vecs) {
     tbb::parallel_invoke(
         [&] { free(vecs); }...
     );
