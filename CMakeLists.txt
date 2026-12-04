@@ -197,9 +197,6 @@ elseif(NOT WIN32)
   message(FATAL_ERROR "Only unix-based operating systems and windows are supported.")
 endif()
 
-if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux") OR NOT (BUILD_TYPE_UPPER MATCHES "RELEASE"))
-  set(KAHYPAR_ENABLE_THP OFF CACHE STRING "" FORCE)
-endif()
 
 #################################################################
 ## Options that translate into compile flags                   ##
@@ -280,7 +277,7 @@ if(KAHYPAR_DISABLE_PARLAY)
   target_compile_definitions(MtKaHyPar-BuildFlags INTERFACE KAHYPAR_DISABLE_PARLAY)
 endif()
 
-if(KAHYPAR_ENABLE_THP)
+if(KAHYPAR_ENABLE_THP AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND BUILD_TYPE_UPPER MATCHES "RELEASE")
   target_compile_definitions(MtKaHyPar-BuildFlags INTERFACE KAHYPAR_ENABLE_THP)
 endif()
 
