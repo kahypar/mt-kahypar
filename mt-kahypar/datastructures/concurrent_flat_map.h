@@ -44,8 +44,7 @@ namespace mt_kahypar {
 namespace ds {
 
 template <typename Key = Mandatory,
-          typename Value = Mandatory,
-          bool hugepages = false>
+          typename Value = Mandatory>
 class ConcurrentFlatMap {
 
   struct MapElement {
@@ -161,11 +160,7 @@ class ConcurrentFlatMap {
     if ( _data == nullptr ) {
       _map_size = align_to_next_power_of_two(size);
       const size_t nbytes = _map_size * sizeof(MapElement);
-      if constexpr (hugepages) {
-        _data = parallel::make_unique_thp<uint8_t>(nbytes);
-      } else {
-        _data = std::make_unique<uint8_t[]>(nbytes);
-      }
+      _data = parallel::make_unique<uint8_t>(nbytes);
       _threshold = 2;
       _map = reinterpret_cast<MapElement*>(_data.get());
       memset(_data.get(), 0, nbytes);
@@ -177,10 +172,7 @@ class ConcurrentFlatMap {
   }
 
   size_t _map_size;
-  using MemoryType =
-      std::conditional_t<hugepages, parallel::tbb_unique_ptr_thp<uint8_t>,
-                         std::unique_ptr<uint8_t[]>>;
-  MemoryType _data;
+  parallel::scalable_unique_ptr<uint8_t> _data;
 
   int32_t _threshold;
   MapElement* _map;
