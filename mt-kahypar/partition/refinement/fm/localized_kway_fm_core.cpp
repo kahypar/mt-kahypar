@@ -62,17 +62,12 @@ namespace mt_kahypar {
   }
 
   template<typename Partition>
-  MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE std::pair<PartitionID, HypernodeWeight>
-  heaviestPartAndWeight(const Partition& partition, const PartitionID k) {
-    PartitionID p = kInvalidPartition;
-    HypernodeWeight w = std::numeric_limits<HypernodeWeight>::min();
+  MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE bool isHeaviestWeight(
+      const Partition& partition, PartitionID k, HypernodeWeight weight) {
     for (PartitionID i = 0; i < k; ++i) {
-      if (partition.partWeight(i) > w) {
-        w = partition.partWeight(i);
-        p = i;
-      }
+      if (partition.partWeight(i) > weight) return false;
     }
-    return std::make_pair(p, w);
+    return true;
   }
 
   template<typename GraphAndGainTypes>
@@ -131,9 +126,6 @@ namespace mt_kahypar {
     Gain estimatedImprovement = 0;
     Gain bestImprovement = 0;
 
-    HypernodeWeight heaviestPartWeight = 0;
-    HypernodeWeight fromWeight = 0, toWeight = 0;
-
     while (!stopRule.searchShouldStop()
            && sharedData.finishedTasks.load(std::memory_order_relaxed) < sharedData.finishedTasksLimit) {
 
@@ -159,9 +151,11 @@ namespace mt_kahypar {
       const HypernodeWeight allowed_weight = DispatchedFMStrategy::is_unconstrained ? std::numeric_limits<HypernodeWeight>::max()
                                              : context.partition.max_part_weights[move.to];
 
-      heaviestPartWeight = heaviestPartAndWeight(deltaPhg, context.partition.k).second;
-      fromWeight = deltaPhg.partWeight(move.from);
-      toWeight = deltaPhg.partWeight(move.to);
+      const HypernodeWeight fromWeight = deltaPhg.partWeight(move.from);
+      const HypernodeWeight toWeight = deltaPhg.partWeight(move.to);
+      const bool improves_balance_at_equal_gain = estimatedImprovement + move.gain == bestImprovement &&
+          toWeight + phg.nodeWeight(move.node) < fromWeight &&
+          isHeaviestWeight(deltaPhg, context.partition.k, fromWeight);
       if (expect_improvement) {
         // since we will flush the move sequence, don't bother running it through the deltaPhg
         // this is intended to allow moving high deg nodes (blow up hash tables) if they give an improvement.
@@ -184,10 +178,7 @@ namespace mt_kahypar {
         localMoves.emplace_back(move, move_id);
         stopRule.update(move.gain);
         bool improved_km1 = estimatedImprovement > bestImprovement;
-        bool improved_balance_less_equal_km1 = estimatedImprovement >= bestImprovement
-                                                     && fromWeight == heaviestPartWeight
-                                                     && toWeight + phg.nodeWeight(move.node) < heaviestPartWeight;
-        if (improved_km1 || improved_balance_less_equal_km1) {
+        if (improved_km1 || improves_balance_at_equal_gain) {
           // Apply move sequence to global partition
           for (size_t i = 0; i < localMoves.size(); ++i) {
             const Move& local_move = localMoves[i].first;
