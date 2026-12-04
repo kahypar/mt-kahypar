@@ -197,13 +197,7 @@ elseif(NOT WIN32)
   message(FATAL_ERROR "Only unix-based operating systems and windows are supported.")
 endif()
 
-if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux"))
-  message(WARNING "THP is disabled since host is not a Linux platform.")
-  set(KAHYPAR_ENABLE_THP OFF CACHE STRING "" FORCE)
-endif()
-
-if(NOT (BUILD_TYPE_UPPER MATCHES "RELEASE"))
-  message(WARNING "THP is disabled since debugging is enabled.")
+if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux") OR NOT (BUILD_TYPE_UPPER MATCHES "RELEASE"))
   set(KAHYPAR_ENABLE_THP OFF CACHE STRING "" FORCE)
 endif()
 
