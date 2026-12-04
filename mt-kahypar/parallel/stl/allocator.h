@@ -81,9 +81,6 @@ inline void mtk_scalable_free(void* ptr) {
 #endif // !NDEBUG
 
 #ifdef KAHYPAR_ENABLE_THP
-#ifndef NDEBUG
-#error "THP can only be used on release builds"
-#endif
 inline void* mtk_scalable_malloc_thp(size_t size) {
   static constexpr size_t kTHPThreshold = 8 * (1 << 20);
   static constexpr size_t kTHPPageSize = 2 * (1 << 20);
