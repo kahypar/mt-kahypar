@@ -28,9 +28,11 @@
 
 #pragma once
 
-#include "tbb/enumerable_thread_specific.h"
+#include <atomic>
+#include <tbb/enumerable_thread_specific.h>
 
 #include "mt-kahypar/definitions.h"
+#include "mt-kahypar/parallel/atomic_wrapper.h"
 
 
 namespace mt_kahypar {
@@ -46,13 +48,18 @@ class NumNodesTracker {
     _num_nodes_update_threshold(0) { }
 
   HypernodeID currentNumNodes() const {
-    return _current_num_nodes;
+    return parallel::atomic_load(_current_num_nodes,
+                                 std::memory_order::relaxed);
+  }
+
+  void updateCurrentNumNodes() {
+    _current_num_nodes = _initial_num_nodes - _contracted_nodes.combine(std::plus<HypernodeID>());
+    _num_nodes_update_threshold = tbb::enumerable_thread_specific<HypernodeID>(0);
   }
 
   HypernodeID finalNumNodes() {
     // update state / reset
-    _current_num_nodes = _initial_num_nodes - _contracted_nodes.combine(std::plus<HypernodeID>());
-    _num_nodes_update_threshold = tbb::enumerable_thread_specific<HypernodeID>(0);
+    updateCurrentNumNodes();
     return _current_num_nodes;
   }
 
@@ -63,9 +70,9 @@ class NumNodesTracker {
     _num_nodes_update_threshold = 0;
   }
 
-  void subtractNode(size_t num_threads, HypernodeID hierarchy_contraction_limit) {
-    HypernodeID& local_contracted_nodes = _contracted_nodes.local();
-    ++local_contracted_nodes;
+  void subtractMultiple(HypernodeID num_contractions, size_t num_threads, HypernodeID hierarchy_contraction_limit) {
+    HypernodeID local_contracted_nodes = std::atomic_ref(_contracted_nodes.local())
+        .fetch_add(num_contractions, std::memory_order::relaxed);
 
     // To maintain the current number of nodes of the hypergraph each PE sums up
     // its number of contracted nodes locally. To compute the current number of
@@ -81,12 +88,21 @@ class NumNodesTracker {
     // increased by the new difference (in number of nodes) to the contraction limit
     // divided by the number of PEs.
     if (local_contracted_nodes >= _num_nodes_update_threshold.local()) {
-      _current_num_nodes = _initial_num_nodes - _contracted_nodes.combine(std::plus<HypernodeID>());
+      HypernodeID updated_num_nodes = _initial_num_nodes;
+      _contracted_nodes.combine_each([&](HypernodeID& val) {
+        updated_num_nodes -= std::atomic_ref(val).load(std::memory_order::relaxed);
+      });
+      std::atomic_ref(_current_num_nodes).store(updated_num_nodes, std::memory_order::relaxed);
+
       const HypernodeID dist_to_contraction_limit =
-        _current_num_nodes > hierarchy_contraction_limit ?
-        _current_num_nodes - hierarchy_contraction_limit : 0;
+        updated_num_nodes > hierarchy_contraction_limit ?
+        updated_num_nodes - hierarchy_contraction_limit : 0;
       _num_nodes_update_threshold.local() += dist_to_contraction_limit / num_threads;
     }
+  }
+
+  void subtractNode(size_t num_threads, HypernodeID hierarchy_contraction_limit) {
+    subtractMultiple(1, num_threads, hierarchy_contraction_limit);
   }
 
  private:

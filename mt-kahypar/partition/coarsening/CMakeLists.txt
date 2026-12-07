@@ -2,6 +2,7 @@ set(MultilevelCoarseningSources
         multilevel/deterministic_multilevel_coarsener.cpp
         multilevel/multilevel_uncoarsener.cpp
         multilevel/concurrent_clustering_data.cpp
+        multilevel/two_hop_clustering.cpp
         multilevel/ml/compute_ml_results.cpp
         multilevel/ml/compute_features.cpp
         multilevel/ml/mlp.cpp)

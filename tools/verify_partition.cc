@@ -111,7 +111,7 @@ int main(int argc, char* argv[]) {
   mt_kahypar_hypergraph_t hypergraph =
     mt_kahypar::io::readInputFile(
       context.partition.graph_filename, PresetType::default_preset,
-      InstanceType::hypergraph, FileFormat::hMetis, true, true, true);
+      InstanceType::hypergraph, context.partition.file_format, true, true, true);
   Hypergraph& hg = utils::cast<Hypergraph>(hypergraph);
   PartitionedHypergraph phg(context.partition.k, hg, parallel_tag_t());
 
@@ -155,7 +155,7 @@ int main(int argc, char* argv[]) {
   std::cout << "cut =" << metrics::quality(phg, Objective::cut) << std::endl;
   std::cout << "soed =" << metrics::quality(phg, Objective::soed) << std::endl;
   std::cout << "km1 = " << metrics::quality(phg, Objective::km1) << std::endl;
-  std::cout << "imbalance = " << metrics::imbalance(phg, context) << std::endl;
+  std::cout << "imbalance = " << metrics::imbalance(phg, context).imbalance_value << std::endl;
 
   utils::delete_hypergraph(hypergraph);
 

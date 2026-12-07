@@ -67,6 +67,10 @@ namespace mt_kahypar {
     str << "  time limit:                         " << params.time_limit << "s" << std::endl;
     str << "  Ignore HE Size Threshold:           " << params.ignore_hyperedge_size_threshold << std::endl;
     str << "  Large HE Size Threshold:            " << params.large_hyperedge_size_threshold << std::endl;
+    if ( params.allow_empty_blocks || verbose ) {
+      str << "  Allow Empty Blocks:                 " << std::boolalpha
+          << params.allow_empty_blocks << std::endl;
+    }
     if ( params.use_individual_part_weights ) {
       str << "  Individual Part Weights:            ";
       for ( const HypernodeWeight& w : params.max_part_weights ) {
@@ -132,6 +136,13 @@ namespace mt_kahypar {
     } else {
       str << "  Target Shrink Factor:               " << params.target_shrink_factor << std::endl;
       str << "  Vertex Degree Sampling Threshold:   " << params.vertex_degree_sampling_threshold << std::endl;
+    }
+    if ( verbose && params.algorithm == CoarseningAlgorithm::multilevel_coarsener ) {
+      str << "  Use Two-Hop Coarsening:             " << std::boolalpha << params.use_two_hop << std::endl;
+      str << "  Two-Hop Threshold Factor:           " << params.two_hop_shrink_threshold << std::endl;
+      str << "  Two-Hop Cluster Size:               " << params.two_hop_cluster_size << std::endl;
+    } else if ( params.algorithm == CoarseningAlgorithm::multilevel_coarsener ) {
+      str << "  Two-Hop Threshold Factor:           " << (params.use_two_hop ? params.two_hop_shrink_threshold : -1) << std::endl;
     }
     if ( verbose && (params.algorithm == CoarseningAlgorithm::multilevel_coarsener
                      || params.algorithm == CoarseningAlgorithm::nlevel_coarsener) ) {
@@ -319,8 +330,10 @@ namespace mt_kahypar {
   void printParams(std::ostream& str, const SharedMemoryParameters& params, const PartitioningParameters&, bool verbose) {
     str << "Shared Memory Parameters:             " << std::endl;
     str << "  Number of Threads:                  " << params.num_threads << std::endl;
-    if (parallel::provides_hardware_information && verbose) {
-      str << "  Number of used NUMA nodes:          " << parallel::num_used_numa_nodes() << std::endl;
+    if constexpr (parallel::provides_hardware_information) {
+      if (verbose) {
+        str << "  Number of used NUMA nodes:          " << parallel::num_used_numa_nodes() << std::endl;
+      }
     }
     str << "  Use Localized Random Shuffle:       " << std::boolalpha << params.use_localized_random_shuffle << std::endl;
     if (params.use_localized_random_shuffle) {

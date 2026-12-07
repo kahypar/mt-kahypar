@@ -42,7 +42,7 @@
 #include "mt-kahypar/partition/coarsening/multilevel/concurrent_clustering_data.h"
 #include "mt-kahypar/partition/coarsening/multilevel/multilevel_coarsener_base.h"
 #include "mt-kahypar/partition/coarsening/multilevel/multilevel_vertex_pair_rater.h"
-#include "mt-kahypar/partition/coarsening/multilevel/num_nodes_tracker.h"
+#include "mt-kahypar/partition/coarsening/num_nodes_tracker.h"
 #include "mt-kahypar/partition/coarsening/multilevel/clustering_algorithms/single_round_lp.h"
 #include "mt-kahypar/partition/coarsening/multilevel/clustering_algorithms/two_hop_clustering.h"
 #include "mt-kahypar/partition/coarsening/i_coarsener.h"
@@ -346,7 +346,7 @@ class ThreePhaseCoarsener : public ICoarsener,
   }
 
   LPClustering _lp_clustering;
-  TwoHopClustering _two_hop_clustering;
+  GuidedTwoHopClustering _two_hop_clustering;
   SimilarityPolicy _similarity_policy;
   AlwaysAcceptPolicy _always_accept_policy;
   MultilevelVertexPairRater _rater;

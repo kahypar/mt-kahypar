@@ -51,6 +51,7 @@ struct PartitioningParameters {
   bool perform_parallel_recursion_in_deep_multilevel = true;
 
   int time_limit = 0;
+  bool allow_empty_blocks = false;
   bool use_individual_part_weights = false;
   std::vector<HypernodeWeight> perfect_balance_part_weights;
   std::vector<HypernodeWeight> max_part_weights;
@@ -134,10 +135,9 @@ struct CoarseningParameters {
   HypernodeID deep_ml_contraction_limit_multiplier = 160;
   bool use_adaptive_edge_size = true;
   double max_allowed_weight_multiplier = 1;
-  double minimum_shrink_factor = 1.01;
+  double minimum_shrink_factor = 1.1;
   double maximum_shrink_factor = 2.5;
   double target_shrink_factor = 2.5;
-  bool two_hop_full_shrinkage = false;
   bool two_hop_restrict_hyperedges = false;
   bool two_hop_contract_communities = false;
   size_t vertex_degree_sampling_threshold = 200000;
@@ -146,8 +146,11 @@ struct CoarseningParameters {
   size_t num_sub_rounds_deterministic = 16;
   bool det_resolve_swaps = true;
 
-  // Two-Hop Coarsening
+  // parameters for two-hop clustering
   double two_hop_required_connectivity = 0.25;
+  bool use_two_hop = true;
+  bool two_hop_full_shrinkage = true;
+  double two_hop_shrink_threshold = 1.75;
   HypernodeID two_hop_cluster_size = 4;
   size_t two_hop_degree_threshold = 100;
 

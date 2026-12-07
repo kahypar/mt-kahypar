@@ -55,7 +55,7 @@ Besides its fast and high-quality partitioning algorithm, Mt-KaHyPar provides ma
 Installing Mt-KaHyPar
 -----------
 
-For Linux and MacOS, the [Mt-KaHyPar Python package](https://pypi.org/project/mtkahypar/) can be installed via pip:
+For Linux, MacOS, and Windows, the [Mt-KaHyPar Python package](https://pypi.org/project/mtkahypar/) can be installed via pip:
 
     pip install mtkahypar
 
@@ -69,7 +69,7 @@ Building Mt-KaHyPar from Source
 Mt-KaHyPar requires:
 
  - A 64-bit Linux, MacOS, or Windows operating system.
- - A modern, C++17-ready compiler such as `g++` version 7 or higher, `clang` version 11.0.3 or higher, or `MinGW` compiler on Windows.
+ - A modern, C++20-ready compiler such as `g++` version 10 or higher, `clang` version 11.0.3 (`libc++` version 19) or higher, or `MSVC` version 19.28 compiler on Windows.
  - The [cmake][cmake] build system (>= 3.26).
  - The [Intel Thread Building Blocks][tbb] library (TBB, minimum required version is OneTBB 2021.5.0).
    If you don't want to install TBB by yourself, you can add the `-DKAHYPAR_DOWNLOAD_TBB=On` flag
@@ -79,56 +79,40 @@ Mt-KaHyPar requires:
 
 ### Linux
 
-The following command will install most of the required dependencies on a Ubuntu machine:
+The following command will install the required dependencies on a Ubuntu machine:
 
     sudo apt-get install libtbb-dev libhwloc-dev
 
 ### MacOS
 
-The following command will install most of the required dependencies on a MacOS machine:
+The following command will install the required dependencies on a MacOS machine:
 
     brew install tbb hwloc
 
 ### Windows
 
-The following instructions set up the environment used to build Mt-KaHyPar on Windows machines:
-
-  1. Download and install [MSYS2][MSYS2] from the official website (https://www.msys2.org/).
-  2. Launch the `MSYS2 MinGW x64` terminal.
-  3. Update the package manager database by running the following command:
-
-    pacman -Syu
-
-  4. The following command will then install all required dependencies:
-
-    pacman -S make mingw-w64-x86_64-cmake mingw-w64-x86_64-gcc mingw-w64-x86_64-python3 mingw-w64-x86_64-tbb
+No manual installation of dependencies required.
+Build within a Developer Command Prompt, or ensure that MSVC is discoverable by `cmake`.
 
 ### Build Commands
 
 To build Mt-KaHyPar, use the following commands:
 
-1. Clone the repository including submodules:
-
-   ```git clone https://github.com/kahypar/mt-kahypar.git```
-
-2. Create a build directory: `mkdir build && cd build`
-3. *Only on Windows machines: `export CMAKE_GENERATOR="MSYS Makefiles"`*
-3. Run cmake: `cmake .. --preset=<default/python/dev>`
-4. Run make: `make MtKaHyPar -j`
+1. Clone the repository: `git clone https://github.com/kahypar/mt-kahypar.git`
+2. Inside the repository, run cmake: `cmake -B build --preset=<default/python/dev>`
+3. Build: `cmake --build build --target MtKaHyPar -j 4`
 
 The build produces the executable `MtKaHyPar`, which can be found in `build/mt-kahypar/application/`.
 
 As a user of Mt-KaHyPar, the `default` cmake preset is appropriate (or `python` for installing the Python interface).
-If you work on Mt-KaHyPar or want to run benchmarks, use the `dev` preset.
-
-Please note that Mt-KaHyPar was primarily tested and evaluated on Linux machines. While a Windows build has been provided and tested on `MSYS2` using `pacman` to install the required dependencies, we cannot provide any performance guarantees or ensure that the Windows version is free of bugs. We are happy to accept contributions to improve Windows support.
+If you work on Mt-KaHyPar or want to run benchmarks, use the `dev` or `minimal-dev` preset.
 
 Running Mt-KaHyPar
 -----------
 
 To partition a **hypergraph** with our default configuration, use the following command:
 
-    ./mt-kahypar/application/MtKaHyPar -h <path-to-hgr> --preset-type=default -t <# threads> -k <# blocks> -e <imbalance (e.g. 0.03)> -o km1
+    ./MtKaHyPar -h <path-to-hgr> --preset-type=default -t <# threads> -k <# blocks> -e <imbalance (e.g. 0.03)> -o km1
 
 Available options are described in more detail below. You can also use `--help` to print a summary of the most important options.
 
@@ -341,7 +325,7 @@ We recommend [integrating the library via cmake](#integration-via-cmake) into yo
 However, it is also possible to directly compile the program using `g++`:
 
 ```sh
-g++ -std=c++17 -DNDEBUG -O3 your_program.cc -o your_program -lmtkahypar
+g++ -std=c++20 -DNDEBUG -O3 your_program.cc -o your_program -lmtkahypar
 ```
 
 To execute the produced binary, you need to ensure that the installation directory
@@ -368,11 +352,12 @@ We provide a Python library for Mt-KaHyPar, which is available on pypi (see [ins
 Alternatively, the Python library can be installed via
 
 ```sh
-make mtkahypar_python
+cmake --build build --target mtkahypar_python
 ```
 
 This will create a shared library in the `build/python` folder (`mtkahypar.so` on Linux and `mtkahypar.pyd` on Windows).
 Copy the libary to your Python project directory to import Mt-KaHyPar as a Python module.
+On Windows, the `.dll` files also need to be copied.
 
 A documentation of the Python module can be found by importing the module (`import mtkahypar`) and calling `help(mtkahypar)` in Python.
 We also provide [several examples](python/examples) that show how to use the Python interface.
@@ -436,39 +421,37 @@ Supported Objective Functions
 -----------
 
 Mt-KaHyPar can optimize several objective functions which we explain in the following in more detail.
-
 ### Cut-Net Metric
 
-![cut_net](https://github.com/kahypar/mt-kahypar/assets/9654047/bc7fc7c7-8ac4-4711-8aec-d0526ef2452c)
+$$\mathfrak{f}_c(\Pi) := \sum_{e \in E_{\text{Cut}}(\Pi)} \omega(e)$$
 
-The cut-net metric is defined as total weight of all nets spanning more than one block of the partition Π (also called *cut nets*).
-
+The cut-net metric is defined as total weight of all nets spanning more than one block of the partition $\Pi$ (also called *cut nets*).
 
 ### Connectivity Metric
 
-![connectivity](https://github.com/kahypar/mt-kahypar/assets/9654047/1c586ff4-63c3-4260-9ef5-98a76578be46)
+$$\mathfrak{f}_{\lambda-1}(\Pi) := \sum_{e \in E_{\text{Cut}}(\Pi)} (\lambda(e)-1) \cdot \omega(e)$$
 
-The connectivity metric additionally multiplies the weight of each cut net with the number of blocks λ(e) spanned by that net minus one.
+The connectivity metric additionally multiplies the weight of each cut net with the number of blocks $\lambda(e)$ spanned by that net minus one.
 Thus, the connectivity metric tries to minimize the number of blocks connected by each net.
 
 
 ### Sum-of-external-Degrees Metric
 
-![soed](https://github.com/kahypar/mt-kahypar/assets/9654047/4006fb4c-ac85-452e-a0d9-93d4dc7842ad)
+$$\mathfrak{f}_s(\Pi) := \sum_{e \in E_{\text{Cut}}(\Pi)} \lambda(e) \cdot \omega(e)$$
 
-The sum-of-external-degrees metric is similar to the connectivity metric, but does not subtract one from the number of blocks λ(e) spanned by a net.
-A peculiarity of this objective function is that removing a net from the cut reduces the metric by 2ω(e), while reducing the connectivity by one reduces the metric only by ω(e).
+The sum-of-external-degrees metric is similar to the connectivity metric, but does not subtract one from the number of blocks $\lambda(e)$ spanned by a net.
+A peculiarity of this objective function is that removing a net from the cut reduces the metric by $2\omega(e)$, while reducing the connectivity by one reduces the metric only by $\omega(e)$.
 Thus, the objective function prefers removing nets from the cut, while as a secondary criterion, it tries to reduce the connectivity of the nets.
 
 ### Steiner Tree Metric
 
-![steiner_tree](https://github.com/kahypar/mt-kahypar/assets/9654047/926ef7d7-bb6b-4959-af0c-75ebd6f6299f)
+$$\mathfrak{f}_{ST} := \sum_{e \in E} \text{dist}_G(\Lambda(e)) \cdot \omega(e)$$
 
 The Steiner tree metric is the most versatile metric that we provide at the moment. A Steiner tree is a tree with minimal weight that connects a subset of the nodes on a graph (a more detailed definition can be found [here][SteinerTrees]).
 For a subset with exactly two nodes, finding a Steiner tree reverts to computing the shortest path between the two nodes.
 When optimizing the Steiner tree metric, we map the node set of a hypergraph H onto the nodes of a target graph G.
 The objective is to minimize the total weight of all Steiner trees induced by the nets of H on G.
-For a net e, dist(Λ(e)) is the weight of the minimal Steiner tree connecting the blocks Λ(e) spanned by net e on G.
+For a net $e$, $\text{dist}(\Lambda(e))$ is the weight of the minimal Steiner tree connecting the blocks $\Lambda(e)$ spanned by net $e$ on G.
 The Steiner tree metric can be used to accurately model wire-lengths in VLSI design or communication costs in distributed systems when some processors do not communicate with each other directly or with different speeds.
 
 Note that finding a Steiner tree is an NP-hard problem. We therefore enforce a strict upper bound on the number of nodes of the target graph G, which is 64 nodes at the moment.

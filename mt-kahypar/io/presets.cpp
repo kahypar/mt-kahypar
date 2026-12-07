@@ -67,7 +67,7 @@ std::vector<std::string> load_default_preset() {
     // main -> coarsening
     create_option("c-type", "multilevel_coarsener"),
     create_option("c-use-adaptive-edge-size", "true"),
-    create_option("c-min-shrink-factor", "1.01"),
+    create_option("c-min-shrink-factor", "1.1"),
     create_option("c-max-shrink-factor", "2.5"),
     create_option("c-s", "1"),
     create_option("c-t", "160"),
@@ -76,6 +76,12 @@ std::vector<std::string> load_default_preset() {
     create_option("c-rating-score", "heavy_edge"),
     create_option("c-rating-heavy-node-penalty", "no_penalty"),
     create_option("c-rating-acceptance-criterion", "best_prefer_unmatched"),
+    // main -> coarsening -> two-hop
+    create_option("c-use-two-hop", "true"),
+    create_option("c-two-hop-full-shrinkage", "true"),
+    create_option("c-two-hop-threshold", "1.75"),
+    create_option("c-two-hop-cluster-size", "4"),
+    create_option("c-two-hop-degree-threshold", "100"),
     // main -> initial_partitioning
     create_option("i-mode", "rb"),
     create_option("i-runs", "20"),
@@ -166,7 +172,7 @@ std::vector<std::string> load_quality_preset() {
     // main -> coarsening
     create_option("c-type", "multilevel_coarsener"),
     create_option("c-use-adaptive-edge-size", "true"),
-    create_option("c-min-shrink-factor", "1.01"),
+    create_option("c-min-shrink-factor", "1.1"),
     create_option("c-max-shrink-factor", "2.5"),
     create_option("c-s", "1"),
     create_option("c-t", "160"),
@@ -175,6 +181,12 @@ std::vector<std::string> load_quality_preset() {
     create_option("c-rating-score", "heavy_edge"),
     create_option("c-rating-heavy-node-penalty", "no_penalty"),
     create_option("c-rating-acceptance-criterion", "best_prefer_unmatched"),
+    // main -> coarsening -> two-hop
+    create_option("c-use-two-hop", "true"),
+    create_option("c-two-hop-full-shrinkage", "true"),
+    create_option("c-two-hop-threshold", "1.75"),
+    create_option("c-two-hop-cluster-size", "4"),
+    create_option("c-two-hop-degree-threshold", "100"),
     // main -> initial_partitioning
     create_option("i-mode", "rb"),
     create_option("i-runs", "20"),
@@ -580,6 +592,7 @@ std::vector<std::string> load_large_k_preset() {
     create_option("maxnet-removal-factor", "0.01"),
     create_option("smallest-maxnet-threshold", "50000"),
     create_option("maxnet-ignore", "1000"),
+    create_option("allow-empty-blocks", "true"),
     create_option("num-vcycles", "0"),
     // main -> shared_memory
     create_option("s-use-localized-random-shuffle", "false"),
@@ -594,7 +607,7 @@ std::vector<std::string> load_large_k_preset() {
     // main -> coarsening
     create_option("c-type", "multilevel_coarsener"),
     create_option("c-use-adaptive-edge-size", "true"),
-    create_option("c-min-shrink-factor", "1.01"),
+    create_option("c-min-shrink-factor", "1.1"),
     create_option("c-max-shrink-factor", "2.5"),
     create_option("c-s", "1"),
     create_option("c-t", "500"),
@@ -604,6 +617,12 @@ std::vector<std::string> load_large_k_preset() {
     create_option("c-rating-score", "heavy_edge"),
     create_option("c-rating-heavy-node-penalty", "no_penalty"),
     create_option("c-rating-acceptance-criterion", "best_prefer_unmatched"),
+    // main -> coarsening -> two-hop
+    create_option("c-use-two-hop", "true"),
+    create_option("c-two-hop-full-shrinkage", "true"),
+    create_option("c-two-hop-threshold", "1.75"),
+    create_option("c-two-hop-cluster-size", "4"),
+    create_option("c-two-hop-degree-threshold", "100"),
     // main -> initial_partitioning
     create_option("i-mode", "direct"),
     create_option("i-runs", "5"),
@@ -633,7 +652,10 @@ std::vector<std::string> load_large_k_preset() {
     // main -> initial_partitioning -> refinement -> flows
     create_option("i-r-flow-algo", "do_nothing"),
     // main -> refinement
-    create_option("r-rebalancer-type", "advanced_rebalancer"),
+    create_option("r-rebalancer-type", "deterministic"),
+    create_option("r-max-det-rebalancing-rounds", "5"),
+    create_option("r-det-rebalancing-deadzone", "0.5"),
+    create_option("r-det-rebalancing-heavy-vertex-exclusion", "1.5"),
     create_option("r-refine-until-no-improvement", "false"),
     // main -> refinement -> label_propagation
     create_option("r-lp-type", "label_propagation"),

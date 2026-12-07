@@ -38,12 +38,12 @@
 #include "mt-kahypar/partition/context.h"
 #include "mt-kahypar/partition/coarsening/multilevel/clustering_context.h"
 #include "mt-kahypar/partition/coarsening/multilevel/concurrent_clustering_data.h"
-#include "mt-kahypar/partition/coarsening/multilevel/num_nodes_tracker.h"
+#include "mt-kahypar/partition/coarsening/num_nodes_tracker.h"
 
 
 namespace mt_kahypar {
 
-class TwoHopClustering {
+class GuidedTwoHopClustering {
   using CacheEfficienIncidenceMap = ds::FixedSizeSparseMap<HypernodeID, RatingType>;
   using LocalCountingMap = ds::DynamicSparseMap<HypernodeID, HypernodeID>;
   using AtomicID = parallel::IntegralAtomicWrapper<HypernodeID>;
@@ -58,7 +58,7 @@ class TwoHopClustering {
   };
 
  public:
-  TwoHopClustering(const HypernodeID num_nodes, const Context& context):
+  GuidedTwoHopClustering(const HypernodeID num_nodes, const Context& context):
     _context(context),
     _cluster_count(num_nodes, AtomicID(0)),
     _local_cluster_count(std::thread::hardware_concurrency()),
@@ -72,11 +72,11 @@ class TwoHopClustering {
       }
     }
 
-  TwoHopClustering(const TwoHopClustering&) = delete;
-  TwoHopClustering(TwoHopClustering&&) = delete;
+  GuidedTwoHopClustering(const GuidedTwoHopClustering&) = delete;
+  GuidedTwoHopClustering(GuidedTwoHopClustering&&) = delete;
 
-  TwoHopClustering & operator= (const TwoHopClustering &) = delete;
-  TwoHopClustering & operator= (TwoHopClustering &&) = delete;
+  GuidedTwoHopClustering & operator= (const GuidedTwoHopClustering &) = delete;
+  GuidedTwoHopClustering & operator= (GuidedTwoHopClustering &&) = delete;
 
   template<typename Hypergraph, typename DegreeSimilarityPolicy>
   void performClustering(const Hypergraph& hg,

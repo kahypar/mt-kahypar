@@ -71,8 +71,13 @@ bool DeterministicRebalancer<GraphAndGainTypes>::refineImpl(mt_kahypar_partition
 
   PartitionedHypergraph& phg = utils::cast<PartitionedHypergraph>(hypergraph);
   resizeDataStructuresForCurrentK();
-  updateImbalance(phg);
   _gain_computation.reset();
+
+  _repair_empty_blocks.repairEmptyBlocks(hypergraph, _gain_computation, [&](const Move& m) {
+    changeNodePart(phg, m.node, m.from, m.to);
+  });
+  ASSERT(!metrics::imbalance(phg, _context).violates_non_empty_blocks || phg.initialNumNodes() < ID(_context.partition.k));
+  updateImbalance(phg);
 
   size_t iteration = 0;
   const size_t max_rounds = _context.refinement.rebalancing.det_max_rounds == 0 ? ABSOLUTE_MAX_ROUNDS : std::min(ABSOLUTE_MAX_ROUNDS, _context.refinement.rebalancing.det_max_rounds);
@@ -88,6 +93,9 @@ bool DeterministicRebalancer<GraphAndGainTypes>::refineImpl(mt_kahypar_partition
     HEAVY_REFINEMENT_ASSERT(best_metrics.quality + delta == metrics::quality(phg, _context),
       V(best_metrics.quality) << V(delta) << V(metrics::quality(phg, _context)));
     best_metrics.quality += delta;
+  } else {
+    // the correct quality is only required for assertions
+    ENABLE_ASSERTIONS(best_metrics.quality = metrics::quality(phg, _context));
   }
   phg.resetEdgeSynchronization();
   best_metrics.imbalance = metrics::imbalance(phg, _context);
@@ -153,7 +161,7 @@ rebalancer::RebalancingMove DeterministicRebalancer<GraphAndGainTypes>::computeG
 
 template <typename GraphAndGainTypes>
 void DeterministicRebalancer<GraphAndGainTypes>::weakRebalancingRound(PartitionedHypergraph& phg) {
-  ASSERT(_current_k == _context.partition.k && _current_k == phg.k());
+  ASSERT(_current_k == _context.partition.k);
   for (auto& moves : _tmp_potential_moves) {
     moves.clear_sequential();
   }

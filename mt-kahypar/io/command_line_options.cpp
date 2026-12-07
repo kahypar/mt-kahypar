@@ -34,7 +34,6 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#include <process.h>
 #else
 #include <sys/ioctl.h>
 #endif
@@ -178,8 +177,7 @@ namespace mt_kahypar {
       "Number of threads (default: sequential execution)"
     )->default_str("1");
     app.add_option(
-      // note: add -s shorthand in later version
-      "--seed",
+      "-s,--seed",
       context.partition.seed,
       "Seed for randomization"
     )->capture_default_str();
@@ -221,18 +219,6 @@ namespace mt_kahypar {
       "<path-to-ini-file> (see config directory)"
     )->callback_priority(CLI::CallbackPriority::First)->check(CLI::ExistingFile);
     if (preset_option != nullptr) config_option->excludes(preset_option);
-    if (detailed) {
-      // provide deprecated name for backwards compatibility (-> remove in future version)
-      auto option = app.add_option_function<std::string>(
-        "-p,--preset", [&](const std::string& file) {
-          WARNING("--preset is deprecated, please use '-c/--config' instead");
-          parseIniToContext(context, file, false);
-        },
-        "DEPRECATED"
-      )->callback_priority(CLI::CallbackPriority::First)->check(CLI::ExistingFile);
-      option->excludes(config_option);
-      if (preset_option != nullptr) option->excludes(preset_option);
-    }
     app.add_option(
       // keep --target-graph-file for backwards compatibility
       detailed ? "-g,--target-graph,--target-graph-file" : "-g,--target-graph",
@@ -262,6 +248,11 @@ namespace mt_kahypar {
       context.partition.use_individual_part_weights = true;
       return value;
     })->check(CLI::PositiveNumber)->type_name("LIST[UINT]");
+    app.add_flag(
+      "--allow-empty-blocks",
+      context.partition.allow_empty_blocks,
+      "Allow that the partition leaves blocks empty."
+    );
     app.add_option(
       "--num-vcycles",
       context.partition.num_vcycles,
@@ -514,11 +505,6 @@ namespace mt_kahypar {
       "If the hypergraph shrinks less than this factor in a clustering pass, additional techniques (such as two-hop clustering) are used."
     )->capture_default_str();
     app.add_option(
-      "--c-two-hop-full-shrinkage",
-      context.coarsening.two_hop_full_shrinkage,
-      "Use full hierarchy contraction factor for two hop coarsening."
-    )->capture_default_str();
-    app.add_option(
       "--c-two-hop-restrict-hyperedges",
       context.coarsening.two_hop_restrict_hyperedges,
       "Two hop coarsening: require that considered hyperedges are only incident to one cluster."
@@ -589,14 +575,29 @@ namespace mt_kahypar {
       "is incident to a single cluster."
     )->capture_default_str();
     app.add_option(
+      "--c-use-two-hop",
+      context.coarsening.use_two_hop,
+      "Multilevel coarsener: use two-hop clustering, which clusters non-adjacent nodes, if the hypergraph would not shrink enough otherwise."
+    )->capture_default_str();
+    app.add_option(
+      "--c-two-hop-full-shrinkage",
+      context.coarsening.two_hop_full_shrinkage,
+      "Use full hierarchy contraction factor for two-hop clustering (otherwise: use c-two-hop-threshold)."
+    )->capture_default_str();
+    app.add_option(
+      "--c-two-hop-threshold",
+      context.coarsening.two_hop_shrink_threshold,
+      "If the hypergraph shrinks less than this factor in a clustering pass, two-hop clustering is used."
+    )->capture_default_str();
+    app.add_option(
       "--c-two-hop-cluster-size",
       context.coarsening.two_hop_cluster_size,
-      "Two-hop coarsening: maximum number of degree one nodes in one cluster."
+      "Two-hop clustering: maximum number of nodes in one cluster"
     )->capture_default_str();
     app.add_option(
       "--c-two-hop-degree-threshold",
       context.coarsening.two_hop_degree_threshold,
-      "If set, then vertices with more neighbors than the provided threshold are ignored during two-hop coarsening."
+      "Vertices with more neighbors than the provided threshold are ignored during two-hop clustering."
     )->capture_default_str();
     app.add_option(
       "--c-sim-incident-weight-scaling",
@@ -1457,8 +1458,15 @@ namespace mt_kahypar {
   }
 
   void processCommandLineInput(Context& context, int argc, char *argv[]) {
-    if (argc <= 1) {
+    ALWAYS_ASSERT(!MT_KAHYPAR_IS_LIBRARY_MODE);
+
+    std::string last_arg(argc > 0 ? argv[argc - 1] : "");
+    if (argc <= 1 || last_arg == "-h") {
       printHelp(context, false);
+      std::exit(0);
+    }
+    if (argc >= 2 && last_arg == "-v" && std::string(argv[argc - 2]) == "-h") {
+      printHelp(context, true);
       std::exit(0);
     }
 

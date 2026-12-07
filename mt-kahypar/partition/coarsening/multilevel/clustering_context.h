@@ -34,7 +34,8 @@
 #include "mt-kahypar/partition/context.h"
 #include "mt-kahypar/partition/coarsening/multilevel/concurrent_clustering_data.h"
 #include "mt-kahypar/partition/coarsening/multilevel/multilevel_vertex_pair_rater.h"
-#include "mt-kahypar/partition/coarsening/multilevel/num_nodes_tracker.h"
+#include "mt-kahypar/partition/coarsening/num_nodes_tracker.h"
+#include "mt-kahypar/partition/coarsening/policies/rating_fixed_vertex_acceptance_policy.h"
 
 
 namespace mt_kahypar {
@@ -140,12 +141,23 @@ struct ClusteringContext {
     return success;
   }
 
+  MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE
+  bool matchVertices(const Hypergraph& current_hg, const HypernodeID u, const HypernodeID v) {
+    return matchVertices(current_hg, u, v, fixed_vertices.hasFixedVertices());
+  }
+
+  MT_KAHYPAR_ATTRIBUTE_ALWAYS_INLINE
+  bool acceptFixedVertexContraction(const Hypergraph& current_hg, const Context& context, const HypernodeID u, const HypernodeID v) {
+    return FixedVertexAcceptancePolicy::acceptContraction(current_hg, fixed_vertices, context, u, v);
+  }
+
   bool finalize(const Hypergraph& current_hg, const Context& context) {
-    if ( current_hg.hasFixedVertices() ) {
+    if (fixed_vertices.hasFixedVertices()) {
       ASSERT(fixed_vertices.verifyClustering(cluster_ids), "Fixed vertex support is corrupted");
     }
     HEAVY_COARSENING_ASSERT(clustering_data.verifyClustering(current_hg, cluster_ids),
                             "Parallel clustering computed invalid cluster ids and weights");
+    unused(current_hg);
 
     const double reduction_vertices_percentage =
       static_cast<double>(num_hns_before_pass) / static_cast<double>(num_nodes_tracker.finalNumNodes());

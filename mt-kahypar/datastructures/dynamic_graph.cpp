@@ -276,6 +276,7 @@ DynamicGraph DynamicGraph::copy(parallel_tag_t) const {
   DynamicGraph hypergraph;
 
   hypergraph._num_removed_nodes = _num_removed_nodes;
+  hypergraph._max_removed_degree_zero_hn_weight = _max_removed_degree_zero_hn_weight;
   hypergraph._num_edges = _num_edges;
   hypergraph._total_weight = _total_weight;
   hypergraph._version = _version;
@@ -306,6 +307,7 @@ DynamicGraph DynamicGraph::copy() const {
   DynamicGraph hypergraph;
 
   hypergraph._num_removed_nodes = _num_removed_nodes;
+  hypergraph._max_removed_degree_zero_hn_weight = _max_removed_degree_zero_hn_weight;
   hypergraph._num_edges = _num_edges;
   hypergraph._total_weight = _total_weight;
   hypergraph._version = _version;
@@ -314,7 +316,7 @@ DynamicGraph DynamicGraph::copy() const {
   hypergraph._nodes.resize(_nodes.size());
   memcpy(hypergraph._nodes.data(), _nodes.data(),
     sizeof(Node) * _nodes.size());
-    hypergraph._adjacency_array = _adjacency_array.copy(parallel_tag_t());
+    hypergraph._adjacency_array = _adjacency_array.copy();
   hypergraph._acquired_nodes.resize(numNodes());
   for ( HypernodeID hn = 0; hn < numNodes(); ++hn ) {
     hypergraph._acquired_nodes[hn] = _acquired_nodes[hn];

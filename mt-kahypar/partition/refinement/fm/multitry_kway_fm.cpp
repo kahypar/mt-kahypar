@@ -137,12 +137,12 @@ namespace mt_kahypar {
                              num_tasks, num_seeds, round);
       timer.stop_timer("find_moves");
 
-      if (is_unconstrained && !isBalanced(phg, max_part_weights)) {
+      if (is_unconstrained && !metrics::imbalance(phg, context, max_part_weights).isValidPartition()) {
         vec<vec<Move>> moves_by_part;
 
         // compute rebalancing moves
         timer.start_timer("rebalance_fm", "Rebalance");
-        Metrics tmp_metrics;
+        Metrics tmp_metrics{0, 0};
         // the correct quality is only required for assertions
         ENABLE_ASSERTIONS(tmp_metrics.quality = metrics::quality(phg, context));
 
