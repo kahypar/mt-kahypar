@@ -124,14 +124,16 @@ public:
     }
   }
 
-  void reset(const bool reset_parallel = false) {
+  void reset(const HyperedgeID num_edges, const bool reset_parallel) {
+    const size_t count = static_cast<size_t>(num_edges) * _num_blocks_per_hyperedge;
+    ASSERT(count <= _bits.size());
     if ( reset_parallel ) {
-      tbb::parallel_for(UL(0), _bits.size(), [&](const size_t i) {
+      tbb::parallel_for(UL(0), count, [&](const size_t i) {
         std::atomic_ref(_bits[i]).store(0, std::memory_order::relaxed);
       });
     }
     else {
-      for (size_t i = 0; i < _bits.size(); ++i) {
+      for (size_t i = 0; i < count; ++i) {
         std::atomic_ref(_bits[i]).store(0, std::memory_order::relaxed);
       }
     }

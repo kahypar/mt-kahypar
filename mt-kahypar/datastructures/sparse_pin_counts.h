@@ -405,16 +405,17 @@ class SparsePinCounts {
       _size_of_pin_counts_per_he * num_hyperedges, false, assign_parallel);
     _pin_count_ptr = _pin_count_in_part.data();
     _ext_pin_count_list.resize(_num_hyperedges);
-    reset(assign_parallel);
+    reset(_num_hyperedges, assign_parallel);
   }
 
-  void reset(const bool assign_parallel = true) {
+  void reset(const HyperedgeID num_edges, const bool assign_parallel) {
+    ASSERT(num_edges <= _num_hyperedges);
     if ( assign_parallel ) {
-      tbb::parallel_for(ID(0), _num_hyperedges, [&](const HyperedgeID he) {
+      tbb::parallel_for(ID(0), num_edges, [&](const HyperedgeID he) {
         init_pin_count_of_hyperedge(he);
       });
     } else {
-      for ( HyperedgeID he = 0; he < _num_hyperedges; ++he ) {
+      for ( HyperedgeID he = 0; he < num_edges; ++he ) {
         init_pin_count_of_hyperedge(he);
       }
     }

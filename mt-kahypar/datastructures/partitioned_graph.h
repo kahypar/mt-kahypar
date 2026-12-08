@@ -241,17 +241,6 @@ private:
     freeInternalData();
   }
 
-  void resetData() {
-    tbb::parallel_invoke([&] {
-    }, [&] {
-      _part_ids.assign(_part_ids.size(), kInvalidPartition);
-    }, [&] {
-      for (auto& x : _part_weights) x.store(0, std::memory_order_relaxed);
-    }, [&] {
-      _edge_sync.assign(_hg->maxUniqueID(), EdgeMove());
-    });
-  }
-
   // ####################### General Hypergraph Stats ######################
 
   Hypergraph& hypergraph() {
@@ -444,6 +433,11 @@ private:
   // ! Unique id of a hyperedge
   HyperedgeID uniqueEdgeID(const HyperedgeID e) const {
     return _hg->uniqueEdgeID(e);
+  }
+
+  // ! Range of unique id edge ids
+  HyperedgeID maxUniqueID() const {
+    return _hg->maxUniqueID();
   }
 
   // ! Sets the weight of a hyperedge
@@ -759,10 +753,32 @@ private:
     initializeBlockWeights();
   }
 
+  // ! Reset partition in parallel
+  void resetData(const HyperedgeID /*previous_num_edges*/, const HyperedgeID previous_num_unique_edges) {
+    tbb::parallel_invoke([&] {
+    }, [&] {
+      _part_ids.assign(_part_ids.size(), kInvalidPartition, true);
+    }, [&] {
+      for (auto& x : _part_weights) x.store(0, std::memory_order_relaxed);
+    }, [&] {
+      _edge_sync.assign(previous_num_unique_edges, EdgeMove(), true);
+    });
+
+    ASSERT([&] {
+      for ( HyperedgeID id = previous_num_unique_edges; id < maxUniqueID(); ++id ) {
+        const EdgeMove& edge_move = _edge_sync[id];
+        if ( edge_move.block_of_smaller != kInvalidPartition ||
+             edge_move.block_of_larger != kInvalidPartition ||
+             edge_move.version != 0 ) return false;
+      }
+      return true;
+    }(), "Edge synchronization data after the reset prefix is in invalid state");
+  }
+
   // ! Reset partition (not thread-safe)
   void resetPartition() {
     _part_ids.assign(_part_ids.size(), kInvalidPartition, false);
-    _edge_sync.assign(_hg->maxUniqueID(), EdgeMove(), false);
+    _edge_sync.assign(maxUniqueID(), EdgeMove(), false);
     for (auto& weight : _part_weights) {
       weight.store(0, std::memory_order_relaxed);
     }

@@ -79,6 +79,8 @@ namespace mt_kahypar {
       // Project partition to the hypergraph on the next level of the hierarchy
       _timer.start_timer("projecting_partition", "Projecting Partition");
       const size_t num_nodes_on_previous_level = partitioned_hg.initialNumNodes();
+      const HyperedgeID num_edges_on_previous_level = partitioned_hg.initialNumEdges();
+      const HyperedgeID num_unique_edges_on_previous_level = partitioned_hg.maxUniqueID();
       if (_current_level == 0) {
         partitioned_hg.setHypergraph(_hg);
       } else {
@@ -88,7 +90,7 @@ namespace mt_kahypar {
       // We now extract the block ids and reset the partition to reuse the
       // data structure for the current level.
       partitioned_hg.extractPartIDs(_block_ids);
-      partitioned_hg.resetData();
+      partitioned_hg.resetData(num_edges_on_previous_level, num_unique_edges_on_previous_level);
       GainCachePtr::resetGainCache(_gain_cache, num_nodes_on_previous_level, partitioned_hg.k());
 
       // Assign nodes of current level to their corresponding representative of the previous level
