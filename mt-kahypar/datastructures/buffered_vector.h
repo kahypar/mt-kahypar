@@ -33,25 +33,24 @@
 
 #include "mt-kahypar/macros.h"
 #include "mt-kahypar/parallel/stl/allocator.h"
+#include "mt-kahypar/parallel/stl/scalable_vector.h"
 
 namespace mt_kahypar::ds {
 
 template<typename T>
 class BufferedVector {
 public:
-  using vec_t = std::vector<T, parallel::scalable_allocator<T>>;
-
   BufferedVector() : BufferedVector(0)
   { }
 
   explicit BufferedVector(size_t max_size) :
     data(max_size, T()),
-    buffers([&] { vec_t x; x.reserve(MAX_BUFFER_SIZE); return x; })
+    buffers([&] { BufferVec x; x.reserve(MAX_BUFFER_SIZE); return x; })
   { }
 
   void clear() {
     back.store(0, std::memory_order_relaxed);
-    ASSERT(std::all_of(buffers.begin(), buffers.end(), [&](vec_t& x) { return x.empty(); }));
+    ASSERT(std::all_of(buffers.begin(), buffers.end(), [&](BufferVec& x) { return x.empty(); }));
   }
 
   size_t size() const {
@@ -75,7 +74,7 @@ public:
   }
 
   void push_back_buffered(const T& element) {
-    vec_t& buffer = buffers.local();
+    BufferVec& buffer = buffers.local();
     buffer.push_back(element);
     if (buffer.size() == MAX_BUFFER_SIZE) {
       flush_buffer(buffer);
@@ -83,7 +82,7 @@ public:
   }
 
   void finalize() {
-    for (vec_t& buffer : buffers) {
+    for (BufferVec& buffer : buffers) {
       flush_buffer(buffer);
     }
   }
@@ -96,17 +95,18 @@ public:
 
   struct RandomAccessRange {
     size_t actual_size;
-    const vec_t& data_ref;
+    const vec<T>& data_ref;
     const T& operator[](size_t i) const { return data_ref[i]; }
     size_t size() const { return actual_size; }
   };
   RandomAccessRange range() const { return { size(), data }; }
 
-  const vec_t& getData() { return data; }
+  const vec<T>& getData() { return data; }
 
 private:
+  using BufferVec = std::vector<T, parallel::scalable_allocator<T>>;
 
-  void flush_buffer(vec_t& buffer) {
+  void flush_buffer(BufferVec& buffer) {
     if (!buffer.empty()) {
       size_t pos = back.fetch_add(buffer.size(), std::memory_order_relaxed);
       ASSERT(pos + buffer.size() - 1 < data.size());
@@ -115,9 +115,9 @@ private:
     }
   }
 
-  vec_t data;
+  vec<T> data;
   std::atomic<size_t> back{0};
-  tbb::enumerable_thread_specific<vec_t> buffers;
+  tbb::enumerable_thread_specific<BufferVec> buffers;
   static constexpr size_t MAX_BUFFER_SIZE = 1024;
 };
 }
