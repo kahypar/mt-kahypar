@@ -149,14 +149,14 @@ class ConnectivityInfo {
     return _pin_counts.size_in_bytes() /* + connectivity set */;
   }
 
-  void reset(const bool reset_parallel = false) {
+  void reset(const HyperedgeID num_edges, const bool reset_parallel) {
     if ( reset_parallel ) {
       tbb::parallel_invoke(
-        [&] { _pin_counts.reset(true); },
-        [&] { _con_set.reset(true); });
+        [&] { _pin_counts.reset(num_edges, true); },
+        [&] { _con_set.reset(num_edges, true); });
     } else {
-      _pin_counts.reset(false);
-      _con_set.reset(false);
+      _pin_counts.reset(num_edges, false);
+      _con_set.reset(num_edges, false);
     }
   }
 
@@ -287,11 +287,11 @@ class SparseConnectivityInfo {
     return _pin_counts.size_in_bytes();
   }
 
-  void reset(const bool reset_parallel = false) {
+  void reset(const HyperedgeID num_edges, const bool reset_parallel) {
     if ( reset_parallel ) {
-      _pin_counts.reset(true);
+      _pin_counts.reset(num_edges, true);
     } else {
-      _pin_counts.reset(false);
+      _pin_counts.reset(num_edges, false);
     }
   }
 

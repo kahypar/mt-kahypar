@@ -135,8 +135,9 @@ class PinCountInPart {
     }
   }
 
-  void reset(const bool assign_parallel = true) {
-    _pin_count_in_part.assign(_pin_count_in_part.size(), 0, assign_parallel);
+  void reset(const HyperedgeID num_edges, const bool assign_parallel) {
+    ASSERT(num_edges <= _num_hyperedges);
+    _pin_count_in_part.assign(static_cast<size_t>(num_edges) * _values_per_hyperedge, 0, assign_parallel);
   }
 
   // ! Returns a snapshot of the connectivity set of hyperedge he
