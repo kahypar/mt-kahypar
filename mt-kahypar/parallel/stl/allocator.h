@@ -56,10 +56,6 @@ inline void* mtk_scalable_malloc(size_t size) {
   return std::malloc(size);
 }
 
-inline void* mtk_scalable_calloc(size_t nobj, size_t size) {
-  return std::calloc(nobj, size);
-}
-
 inline void mtk_scalable_free(void* ptr) {
   std::free(ptr);
 }
@@ -69,10 +65,6 @@ using scalable_allocator = tbb::tbb_allocator<T>;
 
 inline void* mtk_scalable_malloc(size_t size) {
   return scalable_malloc(size);
-}
-
-inline void* mtk_scalable_calloc(size_t nobj, size_t size) {
-  return scalable_calloc(nobj, size);
 }
 
 inline void mtk_scalable_free(void* ptr) {
@@ -95,25 +87,9 @@ inline void* mtk_scalable_malloc_thp(size_t size) {
 
   return ptr;
 }
-
-inline void *mtk_scalable_calloc_thp(size_t nobj, size_t size) {
-  const size_t nbytes = nobj * size;
-
-  void *ptr = mtk_scalable_malloc_thp(nbytes);
-  if (nullptr == ptr) {
-    return ptr;
-  }
-  std::memset(ptr, 0, nbytes);
-
-  return ptr;
-}
 #else // KAHYPAR_ENABLE_THP
 inline void* mtk_scalable_malloc_thp(size_t size) {
   return mtk_scalable_malloc(size);
-}
-
-inline void* mtk_scalable_calloc_thp(size_t nobj, size_t size) {
-  return mtk_scalable_calloc(nobj, size);
 }
 #endif // KAHYPAR_ENABLE_THP
 inline void mtk_scalable_free_thp(void *ptr) {
