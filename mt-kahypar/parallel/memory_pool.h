@@ -151,7 +151,6 @@ class MemoryPoolT {
     }
 
     // ! Allocates the memory chunk
-    // ! Note, the memory chunk is zero initialized.
     bool allocate() {
       if ( !_data && !_defer_allocation ) {
         _data = (char*) mtk_scalable_malloc_thp(_num_elements *_size);
