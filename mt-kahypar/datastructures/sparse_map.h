@@ -258,8 +258,7 @@ class SparseMap final : public SparseMapBase<Key, Value, SparseMap<Key, Value> >
  * sparse map. Otherwise, the behavior is undefined.
  */
 template <typename Key = Mandatory,
-          typename Value = Mandatory,
-          bool hugepages = false>
+          typename Value = Mandatory>
 class FixedSizeSparseMap {
 
   struct MapElement {
