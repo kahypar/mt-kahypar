@@ -20,6 +20,7 @@
 ******************************************************************************/
 #pragma once
 
+#include <cmath>
 #include <random>
 
 #include "mt-kahypar/macros.h"
@@ -34,15 +35,20 @@ inline void diversify(Context& context, const int iteration, std::mt19937* rng) 
     return;
   }
 
-  if (context.partition.deterministic) {
-    ASSERT(rng != nullptr, "Deterministic mode requires the task-local rng");
-    context.coarsening.contraction_limit_multiplier = std::uniform_int_distribution<int>(100, 160)(*rng);
-    context.coarsening.max_allowed_weight_multiplier = std::uniform_real_distribution<double>(1.0, 3.25)(*rng);
-  } else {
-    utils::Randomize& rand = utils::Randomize::instance();
-    context.coarsening.contraction_limit_multiplier = rand.getRandomInt(100, 160, THREAD_ID);
-    context.coarsening.max_allowed_weight_multiplier = rand.getRandomFloat(1.0, 3.25, THREAD_ID);
-  }
+  auto log_uniform = [&](const double low, const double high) {
+    double u;
+    if (context.partition.deterministic) {
+      ASSERT(rng != nullptr, "Deterministic mode requires the task-local rng");
+      u = std::uniform_real_distribution<double>(0.0, 1.0)(*rng);
+    } else {
+      u = utils::Randomize::instance().getRandomFloat(0.0, 1.0, THREAD_ID);
+    }
+    return std::exp(std::log(low) + u * (std::log(high) - std::log(low)));
+  };
+
+  context.coarsening.contraction_limit_multiplier = std::lround(log_uniform(32.0, 800.0));
+  context.coarsening.max_allowed_weight_multiplier = log_uniform(1.0, 10.0);
+  context.coarsening.maximum_shrink_factor = log_uniform(1.5, 100.0);
 }
 
 }  // namespace mt_kahypar::evolutionary

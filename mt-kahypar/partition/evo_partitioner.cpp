@@ -337,6 +337,8 @@ namespace mt_kahypar {
         size_t strong_dist_to_parent = individual->strongDistToParent();
         const HypernodeID contraction_limit_multiplier = individual->contractionLimitMultiplier();
         const double max_allowed_weight_multiplier = individual->maxAllowedWeightMultiplier();
+        const double maximum_shrink_factor = individual->maximumShrinkFactor();
+        const long long duration_ms = individual->durationMs();
         const long long ts_ms = evolutionary::currentTimestampMs();
         const HyperedgeWeight offspring_fit = individual->fitness();
         const InsertionDetails ins_details = population.insertWithDetails(std::move(individual), context);
@@ -356,7 +358,9 @@ namespace mt_kahypar {
             ins_details.strong_min_dist_pop,
             ins_details.was_accepted ? static_cast<int>(ins_details.position) : -1,
             contraction_limit_multiplier,
-            max_allowed_weight_multiplier
+            max_allowed_weight_multiplier,
+            maximum_shrink_factor,
+            duration_ms
         };
         const bool was_new_best = stats.recordOffspring(event);
 
@@ -379,6 +383,7 @@ namespace mt_kahypar {
         ContextModifierParameters modified_combine_params,
         std::mt19937* rng
         ) {
+        const long long start_ms = evolutionary::currentTimestampMs();
 
         EvoCombineStrategy combine_strategy = pick::decideNextCombination(context, rng);
         std::shared_ptr<Individual> child;
@@ -430,12 +435,15 @@ namespace mt_kahypar {
             case EvoCombineStrategy::UNDEFINED:
                 break;
         }
+        const long long duration_ms = evolutionary::currentTimestampMs() - start_ms;
         if (child) {
             child->setParentBestFitness(parent_best_fit);
             child->setDistToParent(dist);
             child->setStrongDistToParent(strong_dist);
-            child->setCoarseningMultipliers(context.coarsening.contraction_limit_multiplier,
-                                            context.coarsening.max_allowed_weight_multiplier);
+            child->setCoarseningParameters(context.coarsening.contraction_limit_multiplier,
+                                           context.coarsening.max_allowed_weight_multiplier,
+                                           context.coarsening.maximum_shrink_factor);
+            child->setDurationMs(duration_ms);
         }
         return { child, combine_strategy, parent_best_fit};
     }
@@ -447,6 +455,7 @@ namespace mt_kahypar {
         TargetGraph *target_graph,
         Population &population,
         std::mt19937 *rng) {
+        const long long start_ms = evolutionary::currentTimestampMs();
         Hypergraph hypergraph = input_hg.copy(parallel_tag_t{});
 
         auto parent_ind = population.randomIndividual(context.partition.deterministic, rng);
@@ -465,6 +474,7 @@ namespace mt_kahypar {
             case EvoMutateStrategy::UNDEFINED:
                 throw UnsupportedOperationException("Next Mutation Strategy is UNDEFINED");
         }
+        const long long duration_ms = evolutionary::currentTimestampMs() - start_ms;
         size_t dist = 0;
         size_t strong_dist = 0;
         if (parent_ind && child) {
@@ -475,8 +485,10 @@ namespace mt_kahypar {
             child->setParentBestFitness(parent_fit);
             child->setDistToParent(dist);
             child->setStrongDistToParent(strong_dist);
-            child->setCoarseningMultipliers(context.coarsening.contraction_limit_multiplier,
-                                            context.coarsening.max_allowed_weight_multiplier);
+            child->setCoarseningParameters(context.coarsening.contraction_limit_multiplier,
+                                           context.coarsening.max_allowed_weight_multiplier,
+                                           context.coarsening.maximum_shrink_factor);
+            child->setDurationMs(duration_ms);
         }
         return { child, mutate_strategy, parent_fit};
     }

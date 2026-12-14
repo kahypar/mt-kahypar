@@ -48,6 +48,8 @@ struct OffspringEvent {
   int replaced_slot;  // -1 if not accepted
   HypernodeID contraction_limit_multiplier;
   double max_allowed_weight_multiplier;
+  double maximum_shrink_factor;
+  long long duration_ms;
 };
 
 // Statistics of one evolutionary run.

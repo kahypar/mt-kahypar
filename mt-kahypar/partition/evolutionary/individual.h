@@ -140,9 +140,20 @@ class Individual {
   inline double maxAllowedWeightMultiplier() const {
     return _max_allowed_weight_multiplier;
   }
-  inline void setCoarseningMultipliers(HypernodeID contraction_limit_multiplier, double max_allowed_weight_multiplier) {
+  inline double maximumShrinkFactor() const {
+    return _maximum_shrink_factor;
+  }
+  inline void setCoarseningParameters(HypernodeID contraction_limit_multiplier, double max_allowed_weight_multiplier,
+                                      double maximum_shrink_factor) {
     _contraction_limit_multiplier = contraction_limit_multiplier;
     _max_allowed_weight_multiplier = max_allowed_weight_multiplier;
+    _maximum_shrink_factor = maximum_shrink_factor;
+  }
+  inline long long durationMs() const {
+    return _duration_ms;
+  }
+  inline void setDurationMs(long long duration_ms) {
+    _duration_ms = duration_ms;
   }
   inline void print() const {
     LOG << "Fitness:" << _fitness << " Origin:" << _origin_operator << " Born:" << _birth_iteration;
@@ -182,6 +193,8 @@ class Individual {
   size_t _strong_dist_to_parent = 0;
   HypernodeID _contraction_limit_multiplier = 0;
   double _max_allowed_weight_multiplier = 0.0;
+  double _maximum_shrink_factor = 0.0;
+  long long _duration_ms = 0;
 };
 std::ostream& operator<< (std::ostream& os, const Individual& individual);
 using Individuals = std::vector<std::shared_ptr<Individual>>;
