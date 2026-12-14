@@ -366,7 +366,7 @@ namespace mt_kahypar {
       double weight_fraction = total_hypergraph_weight / static_cast<double>(max_part_weights_sum);
       HypernodeWeight perfect_part_weights_sum = 0;
       partition.perfect_balance_part_weights.clear();
-      for (const HyperedgeWeight& part_weight : partition.max_part_weights) {
+      for (const HypernodeWeight& part_weight : partition.max_part_weights) {
         const HypernodeWeight perfect_weight = ceil(weight_fraction * part_weight);
         partition.perfect_balance_part_weights.push_back(perfect_weight);
         perfect_part_weights_sum += perfect_weight;
