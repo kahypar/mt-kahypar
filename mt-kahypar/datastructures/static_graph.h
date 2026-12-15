@@ -29,6 +29,7 @@
 #pragma once
 
 #include <functional>
+#include <span>
 
 #include <tbb/parallel_for.h>
 
@@ -747,7 +748,7 @@ class StaticGraph {
     return _fixed_vertices.fixedVertexBlock(hn);
   }
 
-  void setMaxFixedVertexBlockWeight(const std::vector<HypernodeWeight> max_block_weights) {
+  void setMaxFixedVertexBlockWeight(const std::vector<HypernodeWeight>& max_block_weights) {
     _fixed_vertices.setMaxBlockWeight(max_block_weights);
   }
 
@@ -770,7 +771,7 @@ class StaticGraph {
    *
    * \param communities Community structure that should be contracted
    */
-  StaticGraph contract(parallel::scalable_vector<HypernodeID>& communities, bool deterministic = false);
+  StaticGraph contract(std::span<HypernodeID> communities, bool deterministic = false);
 
   bool registerContraction(const HypernodeID, const HypernodeID) {
     throw UnsupportedOperationException(

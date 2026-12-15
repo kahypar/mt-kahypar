@@ -37,17 +37,17 @@ namespace parallel {
 template<typename T>
 struct scalable_deleter {
   void operator()(T *p) {
-    mtk_scalable_free(p);
+    mtk_scalable_free_thp(p);
   }
 };
 
 template<typename T>
-using tbb_unique_ptr = std::unique_ptr<T, scalable_deleter<T>>;
+using scalable_unique_ptr = std::unique_ptr<T, scalable_deleter<T>>;
 
 template<typename T>
-static tbb_unique_ptr<T> make_unique(const size_t size) {
-  T* ptr = (T*) mtk_scalable_malloc(sizeof(T) * size);
-  return tbb_unique_ptr<T>(ptr, scalable_deleter<T>());
+static scalable_unique_ptr<T> make_unique(const size_t size) {
+  T* ptr = (T*) mtk_scalable_malloc_thp(sizeof(T) * size);
+  return scalable_unique_ptr<T>(ptr, scalable_deleter<T>());
 }
 
 }  // namespace parallel

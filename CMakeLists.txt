@@ -104,6 +104,7 @@ option(KAHYPAR_USE_THREAD_SANITIZER "Adds thread sanitizer to compile options (a
 option(KAHYPAR_ENABLE_EXTENDED_INSTRUCTIONS "Allows instructions that might not be fully portable: `-mcx16 -msse4.2 -mcrc32`" OFF)
 option(KAHYPAR_ENABLE_ARCH_COMPILE_OPTIMIZATIONS "Adds the compile flags `-mtune=native -march=native`, or `/arch:AVX` for `MSVC`" OFF)
 option(KAHYPAR_ENABLE_THREAD_PINNING "Enables thread pinning in Mt-KaHyPar." OFF)
+option(KAHYPAR_ENABLE_THP "Use transparent huge pages for large memory allocations (Linux non-debug only)." ON)
 
 # algorithm features for CLI build (note: the library always contains all non-experimental features)
 option(KAHYPAR_ENABLE_GRAPH_PARTITIONING_FEATURES "Enables graph partitioning features. Can be turned off for faster compilation." OFF)
@@ -274,6 +275,10 @@ endif()
 
 if(KAHYPAR_DISABLE_PARLAY)
   target_compile_definitions(MtKaHyPar-BuildFlags INTERFACE KAHYPAR_DISABLE_PARLAY)
+endif()
+
+if(KAHYPAR_ENABLE_THP AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND BUILD_TYPE_UPPER MATCHES "RELEASE")
+  target_compile_definitions(MtKaHyPar-BuildFlags INTERFACE KAHYPAR_ENABLE_THP)
 endif()
 
 

@@ -303,7 +303,7 @@ class IncidentNetArray {
   HypernodeID _num_hypernodes;
   size_t _size_in_bytes;
   Array<size_t> _index_array;
-  parallel::tbb_unique_ptr<char> _incident_net_array;
+  parallel::scalable_unique_ptr<char> _incident_net_array;
 };
 
 }  // namespace ds

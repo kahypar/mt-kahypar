@@ -405,7 +405,7 @@ class Array {
   std::string _group;
   std::string _key;
   size_type _size;
-  parallel::tbb_unique_ptr<value_type> _data;
+  parallel::scalable_unique_ptr<value_type> _data;
   value_type* _underlying_data;
 };
 

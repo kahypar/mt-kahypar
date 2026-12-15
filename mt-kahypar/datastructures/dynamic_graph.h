@@ -31,6 +31,7 @@
 #include <atomic>
 #include <mutex>
 #include <queue>
+#include <span>
 
 #include <tbb/parallel_for.h>
 
@@ -631,7 +632,7 @@ class DynamicGraph {
   }
 
   // ! Reset internal community information
-  void setCommunityIDs(const parallel::scalable_vector<PartitionID>& community_ids) {
+  void setCommunityIDs(const ds::Clustering& community_ids) {
     ASSERT(community_ids.size() == UI64(numNodes()));
     doParallelForAllNodes([&](const HypernodeID& hn) {
       hypernode(hn).setCommunityID(community_ids[hn]);
@@ -664,7 +665,7 @@ class DynamicGraph {
     return _fixed_vertices.fixedVertexBlock(hn);
   }
 
-  void setMaxFixedVertexBlockWeight(const std::vector<HypernodeWeight> max_block_weights) {
+  void setMaxFixedVertexBlockWeight(const std::vector<HypernodeWeight>& max_block_weights) {
     _fixed_vertices.setMaxBlockWeight(max_block_weights);
   }
 
@@ -678,8 +679,8 @@ class DynamicGraph {
 
   // ####################### Contract / Uncontract #######################
 
-  DynamicGraph contract(parallel::scalable_vector<HypernodeID>&, bool deterministic = false) {
-    unused(deterministic);
+  DynamicGraph contract([[maybe_unused]] std::span<HypernodeID>,
+                        [[maybe_unused]] bool deterministic = false) {
     throw UnsupportedOperationException(
       "contract(c, id) is not supported in dynamic graph");
     return DynamicGraph();
