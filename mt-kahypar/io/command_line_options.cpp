@@ -996,6 +996,12 @@ namespace mt_kahypar {
       "Size constraint for flow problem: (1 + alpha * epsilon) * c(V) / k - c(V_1) (alpha = r-flow-scaling)"
     )->capture_default_str();
     app.add_option(
+      (initial_partitioning ? "--i-r-flow-min-scale" : "--r-flow-min-scale"),
+      (!initial_partitioning ? context.refinement.flows.min_size_constraint :
+        context.initial_partitioning.refinement.flows.min_size_constraint ),
+      "Size constraint for flow problem: if alpha * epsilon is smaller than this, set it to this lower bound"
+    )->capture_default_str();
+    app.add_option(
       (initial_partitioning ? "--i-r-flow-find-most-balanced-cut" : "--r-flow-find-most-balanced-cut"),
       (!initial_partitioning ? context.refinement.flows.find_most_balanced_cut :
         context.initial_partitioning.refinement.flows.find_most_balanced_cut ),

@@ -109,8 +109,8 @@ class ProblemConstruction {
                                const HyperedgeID num_hyperedges,
                                const Context& context) :
     _context(context),
-    _scaling(1.0 + _context.refinement.flows.alpha *
-      std::min(0.05, _context.partition.epsilon)),
+    _scaling(1.0 +
+      std::max(_context.refinement.flows.alpha * std::min(0.05, _context.partition.epsilon), _context.refinement.flows.min_size_constraint)),
     _num_hypernodes(num_hypernodes),
     _num_hyperedges(num_hyperedges),
     _local_bfs([&] {

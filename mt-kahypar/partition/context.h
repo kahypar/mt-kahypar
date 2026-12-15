@@ -194,6 +194,7 @@ struct NLevelGlobalRefinementParameters {
 struct FlowParameters {
   FlowAlgorithm algorithm = FlowAlgorithm::do_nothing;
   double alpha = 16.0;
+  double min_size_constraint = 0.1;
   HypernodeID max_num_pins = std::numeric_limits<HypernodeID>::max();
   bool find_most_balanced_cut = true;
   bool determine_distance_from_cut = true;
