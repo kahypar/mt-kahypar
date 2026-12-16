@@ -105,6 +105,7 @@ option(KAHYPAR_ENABLE_EXTENDED_INSTRUCTIONS "Allows instructions that might not 
 option(KAHYPAR_ENABLE_ARCH_COMPILE_OPTIMIZATIONS "Adds the compile flags `-mtune=native -march=native`, or `/arch:AVX` for `MSVC`" OFF)
 option(KAHYPAR_ENABLE_THREAD_PINNING "Enables thread pinning in Mt-KaHyPar." OFF)
 option(KAHYPAR_ENABLE_THP "Use transparent huge pages for large memory allocations (Linux non-debug only)." ON)
+option(KAHYPAR_USE_LTO "Enables link time optimization." OFF)
 
 # algorithm features for CLI build (note: the library always contains all non-experimental features)
 option(KAHYPAR_ENABLE_GRAPH_PARTITIONING_FEATURES "Enables graph partitioning features. Can be turned off for faster compilation." OFF)
@@ -145,6 +146,9 @@ if(CMAKE_BUILD_TYPE)
   string(SUBSTRING "${BUILD_TYPE_UPPER}" 0 1 FIRST_LETTER)
   string(SUBSTRING "${BUILD_TYPE_LOWER}" 1 -1 REMAINDER)
   set(KAHYPAR_BUILD_DESCRIPTION "${FIRST_LETTER}${REMAINDER} Build")
+  if (KAHYPAR_USE_LTO)
+    set(KAHYPAR_BUILD_DESCRIPTION "${KAHYPAR_BUILD_DESCRIPTION} + LTO")
+  endif()
   if (KAHYPAR_ENABLE_ARCH_COMPILE_OPTIMIZATIONS AND NOT BUILD_TYPE_UPPER MATCHES "DEBUG")
     set(KAHYPAR_BUILD_DESCRIPTION "${KAHYPAR_BUILD_DESCRIPTION} + march=native")
   endif()
@@ -315,9 +319,18 @@ if(KAHYPAR_USE_GCOV AND NOT MSVC)
   target_link_options(MtKaHyPar-BuildFlags INTERFACE -lgcov --coverage)
 endif()
 
+if(KAHYPAR_USE_LTO)
+  include(CheckIPOSupported)
+  check_ipo_supported(RESULT KAHYPAR_LTO_SUPPORTED OUTPUT KAHYPAR_LTO_ERROR LANGUAGES CXX)
+  if(NOT KAHYPAR_LTO_SUPPORTED)
+    message(FATAL_ERROR "Link time optimization is not supported by the compiler: ${KAHYPAR_LTO_ERROR}")
+  endif()
+endif()
+
 # lld is way faster than ld. If you have it, use it!
 find_program(LLD_BIN lld)
-if (LLD_BIN AND KAHYPAR_X86)
+if (LLD_BIN AND KAHYPAR_X86 AND NOT KAHYPAR_USE_LTO)
+  # note: not combined with LTO, since lld can not link the LTO objects created by GCC
   message(STATUS "Found and will use LLVM linker " ${LLD_BIN})
   if(MSVC)
     target_link_options(MtKaHyPar-BuildFlags INTERFACE /LINKER:LLD)
@@ -569,6 +582,11 @@ endif()
 #################################################################
 ## Include the source code and targets via subdirectories      ##
 #################################################################
+
+# enable LTO without affecting dependencies
+set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ${KAHYPAR_USE_LTO})
+set_target_properties(MtKaHyPar-BuildSources MtKaHyPar-LibraryBuildSources
+                      PROPERTIES INTERPROCEDURAL_OPTIMIZATION ${KAHYPAR_USE_LTO})
 
 if(KAHYPAR_PYTHON)
   if (NOT BUILD_SHARED_LIBS)
