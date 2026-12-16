@@ -148,7 +148,7 @@ namespace mt_kahypar::io {
 
       while ( current_hyperedge_id < last_hyperedge_id ) {
         // Skip Comments
-        while ( pos < length && mapped_file[current_pos] == '%' ) {
+        while ( current_pos < current_end && mapped_file[current_pos] == '%' ) {
           goto_next_line(mapped_file, current_pos, current_line, current_end);
         }
         ASSERT(current_pos <= current_end);  // == is possible if last line is not terminated
@@ -359,7 +359,7 @@ namespace mt_kahypar::io {
 
       while ( current_vertex_id < last_vertex_id ) {
         // Skip Comments
-        while ( pos < length && mapped_file[current_pos] == '%' ) {
+        while ( current_pos < current_end && mapped_file[current_pos] == '%' ) {
           goto_next_line(mapped_file, current_pos, current_line, current_end);
         }
         ASSERT(current_pos <= current_end);  // == is possible if last line is not terminated
