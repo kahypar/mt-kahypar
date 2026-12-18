@@ -32,8 +32,10 @@
 
 #include "tests/definitions.h"
 #include "mt-kahypar/definitions.h"
+#include "mt-kahypar/datastructures/static_graph_factory.h"
 #include "mt-kahypar/io/hypergraph_factory.h"
 #include "mt-kahypar/parallel/thread_management.h"
+#include "mt-kahypar/partition/mapping/target_graph.h"
 #include "mt-kahypar/partition/refinement/rebalancing/deterministic_rebalancer.h"
 #include "mt-kahypar/partition/refinement/gains/gain_definitions.h"
 #include "mt-kahypar/utils/randomize.h"
@@ -66,7 +68,8 @@ class DeterministicRebalancerTest : public Test {
           partitioned_hypergraph(),
           context(),
           gain_cache(),
-          rebalancer(nullptr) {
+          rebalancer(nullptr),
+          target_graph(nullptr) {
     parallel::initialize_tbb(std::thread::hardware_concurrency());
     context.partition.mode = Mode::direct;
     context.partition.epsilon = 0.05;
@@ -87,6 +90,15 @@ class DeterministicRebalancerTest : public Test {
     context.partition.objective = Hypergraph::is_graph ? Objective::cut : Objective::km1;
     context.partition.gain_policy = Hypergraph::is_graph ? GainPolicy::cut_for_graphs : GainPolicy::km1;
     context.partition.allow_empty_blocks = false;
+
+    if constexpr ( GainCache::TYPE == GainPolicy::steiner_tree || GainCache::TYPE == GainPolicy::steiner_tree_for_graphs ) {
+      context.partition.objective = Objective::steiner_tree;
+      context.partition.gain_policy = GainCache::TYPE;
+      vec<vec<HypernodeID>> path;  // target graph: 0 - 1 - ... - (k-1)
+      for ( HypernodeID i = 0; i + 1 < Config::K; ++i ) path.push_back({ i, i + 1 });
+      target_graph = std::make_unique<TargetGraph>(ds::StaticGraphFactory::construct(Config::K, path.size(), path));
+      target_graph->precomputeDistances(Config::K);
+    }
   }
 
   void constructFromFile() {
@@ -106,6 +118,7 @@ class DeterministicRebalancerTest : public Test {
 
   void setup() {
     partitioned_hypergraph = PartitionedHypergraph(context.partition.k, hypergraph, parallel_tag_t());
+    if ( target_graph ) partitioned_hypergraph.setTargetGraph(target_graph.get());
     context.setupPartWeights(hypergraph.totalWeight());
 
     rebalancer = std::make_unique<Rebalancer>(hypergraph.initialNumNodes(), context, gain_cache);
@@ -116,13 +129,16 @@ class DeterministicRebalancerTest : public Test {
   Context context;
   GainCache gain_cache;
   std::unique_ptr<Rebalancer> rebalancer;
+  std::unique_ptr<TargetGraph> target_graph;
 };
 
 
 typedef ::testing::Types<TestConfig<StaticHypergraphTypeTraits, Km1GainTypes, 2>,
                          TestConfig<StaticHypergraphTypeTraits, Km1GainTypes, 4>
                          ENABLE_GRAPHS(COMMA TestConfig<StaticGraphTypeTraits COMMA CutGainForGraphsTypes COMMA 2>)
-                         ENABLE_GRAPHS(COMMA TestConfig<StaticGraphTypeTraits COMMA CutGainForGraphsTypes COMMA 4>) > TestConfigs;
+                         ENABLE_GRAPHS(COMMA TestConfig<StaticGraphTypeTraits COMMA CutGainForGraphsTypes COMMA 4>)
+                         ENABLE_STEINER_TREE(COMMA TestConfig<StaticHypergraphTypeTraits COMMA SteinerTreeGainTypes COMMA 4>)
+                         ENABLE_GRAPHS(ENABLE_STEINER_TREE(COMMA TestConfig<StaticGraphTypeTraits COMMA SteinerTreeForGraphsTypes COMMA 4>)) > TestConfigs;
 
 TYPED_TEST_SUITE(DeterministicRebalancerTest, TestConfigs);
 
@@ -224,6 +240,29 @@ TYPED_TEST(DeterministicRebalancerTest, ProducesBalancedResult) {
   this->rebalancer->refine(phg, {}, metrics, std::numeric_limits<double>::max());
 
   ASSERT_EQ(metrics::imbalance(this->partitioned_hypergraph, this->context), metrics.imbalance);
+  for (PartitionID part = 0; part < this->context.partition.k; ++part) {
+    ASSERT_LE(this->partitioned_hypergraph.partWeight(part), this->context.partition.max_part_weights[part]);
+  }
+}
+
+
+TYPED_TEST(DeterministicRebalancerTest, MovesNodesThatWorsenTheObjective) {
+  // the overloaded block 0 is not adjacent to other blocks, thus every move worsens the objective
+  this->constructFromValues(6, 3, { {0, 1}, {1, 2}, {0, 2} }, {1, 1, 1, 1, 1, 1});
+  this->setup();
+
+  for ( HypernodeID hn = 0; hn < 6; ++hn ) {
+    this->partitioned_hypergraph.setOnlyNodePart(hn, hn < 3 ? 0 : 1 + (hn - 3) % (this->context.partition.k - 1));
+  }
+  this->partitioned_hypergraph.initializePartition();
+  mt_kahypar_partitioned_hypergraph_t phg = utils::partitioned_hg_cast(this->partitioned_hypergraph);
+  this->rebalancer->initialize(phg);
+
+  Metrics metrics;
+  metrics.quality = metrics::quality(this->partitioned_hypergraph, this->context);
+  metrics.imbalance = metrics::imbalance(this->partitioned_hypergraph, this->context);
+  this->rebalancer->refine(phg, {}, metrics, std::numeric_limits<double>::max());
+
   for (PartitionID part = 0; part < this->context.partition.k; ++part) {
     ASSERT_LE(this->partitioned_hypergraph.partWeight(part), this->context.partition.max_part_weights[part]);
   }

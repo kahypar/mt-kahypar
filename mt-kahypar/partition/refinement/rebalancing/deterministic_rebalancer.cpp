@@ -123,7 +123,7 @@ rebalancer::RebalancingMove DeterministicRebalancer<GraphAndGainTypes>::computeG
   Gain isolated_block_gain = 0;
   _gain_computation.precomputeGains(phg, hn, tmp_scores, isolated_block_gain, true);
 
-  Gain best_gain = isolated_block_gain;
+  Gain best_gain = std::numeric_limits<Gain>::max();
   PartitionID best_target = kInvalidPartition;
   for (const auto& entry : tmp_scores) {
     const PartitionID to = entry.key;
@@ -134,8 +134,9 @@ rebalancer::RebalancingMove DeterministicRebalancer<GraphAndGainTypes>::computeG
     }
   }
 
-  // if no adjacent block with free capacity exists, we need to consider non-adjacent blocks
-  if (non_adjacent_blocks && best_target == kInvalidPartition) {
+  // if no adjacent block with free capacity exists (or a non-adjacent block is better),
+  // we need to consider non-adjacent blocks, which have gain isolated_block_gain
+  if (non_adjacent_blocks && (best_target == kInvalidPartition || isolated_block_gain < best_gain)) {
     // we start with a block that is chosen by random, to ensure a reasonable distribution of nodes
     // to target blocks (note: this does not always result in a uniform distribution since some blocks
     // are not an acceptable target, but it should be good enough)
@@ -145,6 +146,7 @@ rebalancer::RebalancingMove DeterministicRebalancer<GraphAndGainTypes>::computeG
       if (isValidTarget(phg, to, hn_weight)
         && !tmp_scores.contains(to)) {
         best_target = to;
+        best_gain = isolated_block_gain;
         break;
       }
 
