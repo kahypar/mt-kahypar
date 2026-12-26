@@ -66,20 +66,25 @@ HypernodeID get_node_with_minimum_weighted_degree(const ds::StaticGraph& graph,
                                                   const ds::Bitset& unassigned_processors,
                                                   HypernodeWeight required_weight) {
   vec<HypernodeID> min_nodes;
-  HyperedgeWeight min_weighted_degree = std::numeric_limits<HypernodeWeight>::max();
+  HyperedgeWeight min_weighted_degree = std::numeric_limits<HyperedgeWeight>::max();
+  // If the required weight exceeds the maximum weight of all unassigned processors,
+  // we fall back to choosing from all unassigned processors
+  bool best_is_balanced = false;
   for ( const HypernodeID& hn : graph.nodes() ) {
     if (!unassigned_processors.isSet(hn)) continue;
-    if (context.partition.use_individual_part_weights &&
-        context.partition.max_part_weights[hn] < required_weight) continue;
+    const bool is_balanced = !context.partition.use_individual_part_weights
+      || required_weight <= context.partition.max_part_weights[hn];
+    if (best_is_balanced && !is_balanced) continue;
 
     HyperedgeWeight weighted_degree = 0;
     for ( const HyperedgeID he : graph.incidentEdges(hn) ) {
       weighted_degree += graph.edgeWeight(he);
     }
-    if ( weighted_degree < min_weighted_degree ) {
+    if ( (is_balanced && !best_is_balanced) || weighted_degree < min_weighted_degree ) {
       min_nodes.clear();
       min_nodes.push_back(hn);
       min_weighted_degree = weighted_degree;
+      best_is_balanced = is_balanced;
     } else if ( weighted_degree == min_weighted_degree ) {
       min_nodes.push_back(hn);
     }
@@ -222,11 +227,11 @@ void compute_greedy_mapping(CommunicationHypergraph& communication_hg,
       const bool is_balanced = !context.partition.use_individual_part_weights
         || node_weight <= context.partition.max_part_weights[process];
       const bool is_at_least_as_balanced = is_balanced || !best_is_balanced;
-      best_is_balanced |= is_balanced;
       if ( (is_balanced && !best_is_balanced) || (is_at_least_as_balanced && tmp_ratings[process] < best_rating) ) {
         tie_breaking.clear();
         tie_breaking.push_back(process);
         best_rating = tmp_ratings[process];
+        best_is_balanced = is_balanced;
       } else if ( is_at_least_as_balanced && tmp_ratings[process] == best_rating ) {
         tie_breaking.push_back(process);
       }

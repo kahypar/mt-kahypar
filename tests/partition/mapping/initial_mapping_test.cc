@@ -211,4 +211,56 @@ TYPED_TEST(InitialMappingTest, FindsImprovementsWithIndividualBlockWeights) {
   ASSERT_LT(metrics::quality(this->partitioned_hypergraph, this->context), initial_quality);
 }
 
+
+TYPED_TEST(InitialMappingTest, HandlesBlocksThatDoNotFitIntoAnyTargetBlock) {
+  // The partition that is mapped onto the target graph can be imbalanced. Thus, there
+  // might be a block that exceeds the maximum weight of every target block.
+  for (const bool deterministic : { false, true }) {
+    this->constructFromValues(8, 2, { {0, 4, 5}, {2, 3, 7} }, { 5, 1, 1, 1, 1, 1, 1, 1 });
+    this->context.partition.deterministic = deterministic;
+    this->context.partition.use_individual_part_weights = true;
+    this->context.partition.max_part_weights = { 4, 4, 4, 4, 4, 4, 4, 4 };
+    this->setup();
+
+    for (HypernodeID hn = 0; hn < 8; ++hn) {
+      this->partitioned_hypergraph.setOnlyNodePart(hn, hn);
+    }
+    this->partitioned_hypergraph.initializePartition();
+
+    HyperedgeWeight initial_quality = metrics::quality(this->partitioned_hypergraph, this->context);
+
+    this->computeMapping();
+
+    // must still be a one-to-one mapping
+    for (PartitionID block = 0; block < 8; ++block) {
+      ASSERT_GT(this->partitioned_hypergraph.partWeight(block), 0);
+    }
+    ASSERT_LE(metrics::quality(this->partitioned_hypergraph, this->context), initial_quality);
+  }
+}
+
+
+TYPED_TEST(InitialMappingTest, PrefersBalancedBlocksOverBetterObjective) {
+  // Nodes 3 and 7 only fit into blocks 5 and 6, even though block 1 is closer to block 0
+  this->constructFromValues(8, 2, { {0, 3}, {0, 7} }, { 1, 1, 1, 3, 1, 1, 1, 3 });
+  this->context.partition.use_individual_part_weights = true;
+  this->context.partition.max_part_weights = { 1, 1, 1, 1, 1, 3, 3, 1 };
+  this->setup();
+
+  ds::FixedVertexSupport fixed_vertices(8, 8);
+  fixed_vertices.fixToBlock(this->hypergraph, 0, 0);
+  this->hypergraph.addFixedVertexSupport(std::move(fixed_vertices));
+
+  for (HypernodeID hn = 0; hn < 8; ++hn) {
+    this->partitioned_hypergraph.setOnlyNodePart(hn, hn);
+  }
+  this->partitioned_hypergraph.initializePartition();
+
+  this->computeMapping();
+
+  for (PartitionID block = 0; block < 8; ++block) {
+    ASSERT_LE(this->partitioned_hypergraph.partWeight(block), this->context.partition.max_part_weights[block]);
+  }
+}
+
 }
