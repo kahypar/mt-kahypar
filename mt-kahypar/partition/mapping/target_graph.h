@@ -58,6 +58,7 @@
 #include "mt-kahypar/datastructures/static_graph.h"
 #include "mt-kahypar/datastructures/static_bitset.h"
 #include "mt-kahypar/parallel/atomic_wrapper.h"
+#include "mt-kahypar/utils/hash.h"
 
 namespace mt_kahypar {
 
@@ -78,7 +79,12 @@ class TargetGraph {
     uint64_t, uint64_t, hasher_type, allocator_type, hmod::growable, hmod::sync>::table_type;
   using HashTableHandle = typename ConcurrentHashTable::handle_type;
   #else
-  using ConcurrentHashTable = tbb::concurrent_unordered_map<uint64_t, uint64_t>;
+  // Note: The keys are bitsets. We need a proper hash function here, since std::hash is usually the
+  // identity function and thus sets with the same blocks among the first few blocks would collide.
+  struct KeyHash {
+    size_t operator()(const uint64_t key) const { return hashing::integer::hash64(key); }
+  };
+  using ConcurrentHashTable = tbb::concurrent_unordered_map<uint64_t, uint64_t, KeyHash>;
   #endif
 
   struct MSTData {
